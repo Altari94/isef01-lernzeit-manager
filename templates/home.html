@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Lernzeit-Manager</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            background: #2563eb;
+            color: white;
+            padding: 24px 40px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+        }
+
+        main {
+            padding: 32px 40px;
+        }
+
+        .status {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+
+        .number {
+            font-size: 34px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        footer {
+            padding: 24px 40px;
+            color: #6b7280;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Lernzeit-Manager</h1>
+    <p>Ein einfacher Django-Prototyp für Planung, Erfassung und Auswertung von Lernzeiten.</p>
+</header>
+
+<main>
+    <section class="status">
+        <h2>Prototyp-Status</h2>
+        <p>Die Django-Anwendung läuft erfolgreich über ein Template und kann über Render bereitgestellt werden.</p>
+    </section>
+
+    <section class="cards">
+        <div class="card">
+            <h2>Lernziele</h2>
+            <div class="number">3</div>
+            <p>Beispielhafte Ziele für das Semester.</p>
+        </div>
+
+        <div class="card">
+            <h2>Geplante Lernzeit</h2>
+            <div class="number">24h</div>
+            <p>Platzhalter für geplante Lernzeiten.</p>
+        </div>
+
+        <div class="card">
+            <h2>Fortschritt</h2>
+            <div class="number">40%</div>
+            <p>Beispielhafte Auswertung des Lernfortschritts.</p>
+        </div>
+    </section>
+</main>
+
+<footer>
+    ISEF01 Lernzeit-Manager · Django-Prototyp
+</footer>
+</body>
+</html>
