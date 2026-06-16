@@ -35,3 +35,59 @@ Hinweis: Die finale Technologieauswahl erfolgt im Rahmen von MS3.
 ## Repository
 
 Dieses Repository dient als zentrale Ablage für Quellcode, Dokumentation und technische Artefakte des Projekts.
+
+
+## Lokale Einrichtung
+
+### Voraussetzungen
+
+* Python 3.13
+* Git
+* PyCharm oder eine andere Python-IDE
+
+### Repository klonen
+
+```bash
+git clone https://github.com/Altari94/isef01-lernzeit-manager.git
+cd isef01-lernzeit-manager
+```
+
+### Virtuelle Umgebung erstellen
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Abhängigkeiten installieren
+
+```bash
+pip install -r requirements.txt
+```
+
+### Datenbank vorbereiten
+
+```bash
+python manage.py migrate
+```
+
+### Entwicklungsserver starten
+
+```bash
+python manage.py runserver
+```
+
+Die Anwendung ist anschließend unter folgender Adresse erreichbar:
+
+```text
+http://127.0.0.1:8000/
+```
+
+## Branch-Struktur
+
+* `main`: freigegebener und stabiler Stand
+* `develop`: gemeinsamer Entwicklungs- und Teststand
+* `feature/<name>`: Umsetzung einzelner Funktionen
+* `fix/<name>`: Fehlerkorrekturen
+
+Neue Funktionen werden nicht direkt auf `main` entwickelt.
