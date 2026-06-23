@@ -10,28 +10,40 @@
     <div class="card">
         <h2>Neues Lernziel anlegen</h2>
 
-        <form method="post">
+        <form method="post" novalidate>
             {% csrf_token %}
 
             <div class="form-grid">
                 <div class="form-field">
                     <label for="{{ form.modulname.id_for_label }}">Modulname</label>
                     {{ form.modulname }}
+                    {% for error in form.modulname.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
                 </div>
 
                 <div class="form-field">
                     <label for="{{ form.zieltyp.id_for_label }}">Zieltyp</label>
                     {{ form.zieltyp }}
+                    {% for error in form.zieltyp.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
                 </div>
 
                 <div class="form-field">
                     <label for="{{ form.workload.id_for_label }}">Workload laut Modulhandbuch (Std.)</label>
                     {{ form.workload }}
+                    {% for error in form.workload.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
                 </div>
 
                 <div class="form-field">
                     <label for="{{ form.pruefungsdatum.id_for_label }}">Prüfungsdatum</label>
                     {{ form.pruefungsdatum }}
+                    {% for error in form.pruefungsdatum.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
                 </div>
             </div>
 
@@ -45,40 +57,40 @@
     <div class="card">
         <h2>Bestehende Lernziele</h2>
 
-        <div class="empty-state">
-            Noch keine Lernziele vorhanden.
-        </div>
+        {% if lernziele %}
+            <div class="goal-list">
+                {% for lernziel in lernziele %}
+                    <div class="goal-item">
+                        <div>
+                            <strong>{{ lernziel.modulname }}</strong>
+                            <p>
+                                {{ lernziel.get_zieltyp_display|default:"Kein Zieltyp" }}
+                                · {{ lernziel.workload }} h
+                                {% if lernziel.pruefungsdatum %}
+                                    · {{ lernziel.pruefungsdatum|date:"d.m.Y" }}
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <span class="status-badge">
+                            {{ lernziel.get_status_display }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Noch keine Lernziele vorhanden.
+            </div>
+        {% endif %}
 
         <hr>
 
         <h2>Meilensteine abhaken</h2>
 
-        {% if lernziele %}
-    <div class="goal-list">
-        {% for lernziel in lernziele %}
-            <div class="goal-item">
-                <div>
-                    <strong>{{ lernziel.modulname }}</strong>
-                    <p>
-                        {{ lernziel.get_zieltyp_display|default:"Kein Zieltyp" }}
-                        · {{ lernziel.workload }} h
-                        {% if lernziel.pruefungsdatum %}
-                            · {{ lernziel.pruefungsdatum|date:"d.m.Y" }}
-                        {% endif %}
-                    </p>
-                </div>
-
-                <span class="status-badge">
-                    {{ lernziel.get_status_display }}
-                </span>
-            </div>
-        {% endfor %}
-    </div>
-{% else %}
-    <div class="empty-state">
-        Noch keine Lernziele vorhanden.
-    </div>
-{% endif %}
+        <div class="empty-state">
+            Noch keine Meilensteine vorhanden.
+        </div>
     </div>
 </section>
 {% endblock %}

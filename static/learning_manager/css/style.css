@@ -192,3 +192,9 @@ textarea {
     font-size: 12px;
     white-space: nowrap;
 }
+
+.form-error {
+    margin-top: 6px;
+    color: #b42318;
+    font-size: 12px;
+}
