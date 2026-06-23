@@ -1,13 +1,15 @@
 from django.shortcuts import redirect, render
+
 from .forms import LernzielForm
+from .models import Lernziel
 
 
 def lernziele(request):
     """
     UC01: Lernziele festlegen.
 
-    Verarbeitet das Formular zur Anlage eines Lernziels
-    und speichert gültige Eingaben über das Django ORM.
+    Verarbeitet neue Lernziele und stellt gespeicherte Lernziele
+    für die Lernzielübersicht bereit.
     """
     if request.method == "POST":
         form = LernzielForm(request.POST)
@@ -18,10 +20,13 @@ def lernziele(request):
     else:
         form = LernzielForm()
 
+    lernziele_liste = Lernziel.objects.order_by("-erstellt_am")
+
     return render(
         request,
         "learning_manager/lernziele.html",
         {
             "form": form,
+            "lernziele": lernziele_liste,
         },
     )

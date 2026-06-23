@@ -156,3 +156,39 @@ textarea {
     padding: 14px;
     font-size: 14px;
 }
+
+.goal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.goal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 14px 0;
+    border-bottom: 1px solid #e1d7c2;
+}
+
+.goal-item strong {
+    display: block;
+    color: #17294d;
+    font-size: 15px;
+}
+
+.goal-item p {
+    margin: 4px 0 0;
+    color: #66708a;
+    font-size: 13px;
+}
+
+.status-badge {
+    background: #fff1bd;
+    color: #8a6a00;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+}

@@ -53,9 +53,32 @@
 
         <h2>Meilensteine abhaken</h2>
 
-        <div class="empty-state">
-            Noch keine Meilensteine vorhanden.
-        </div>
+        {% if lernziele %}
+    <div class="goal-list">
+        {% for lernziel in lernziele %}
+            <div class="goal-item">
+                <div>
+                    <strong>{{ lernziel.modulname }}</strong>
+                    <p>
+                        {{ lernziel.get_zieltyp_display|default:"Kein Zieltyp" }}
+                        · {{ lernziel.workload }} h
+                        {% if lernziel.pruefungsdatum %}
+                            · {{ lernziel.pruefungsdatum|date:"d.m.Y" }}
+                        {% endif %}
+                    </p>
+                </div>
+
+                <span class="status-badge">
+                    {{ lernziel.get_status_display }}
+                </span>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        Noch keine Lernziele vorhanden.
+    </div>
+{% endif %}
     </div>
 </section>
 {% endblock %}
