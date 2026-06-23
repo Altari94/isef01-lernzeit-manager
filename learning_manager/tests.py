@@ -97,3 +97,31 @@ class LernzielViewTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Lernziel.objects.count(), 1)
 
+
+class PlanungViewTests(TestCase):
+    def test_planung_loads_existing_lernziele(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("planung"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, lernziel.modulname)
+
+    def test_planung_selects_requested_lernziel(self):
+        Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["ausgewaehltes_lernziel"], lernziel)
+        self.assertContains(response, f'value="{lernziel.id}" selected', html=False)
+
+    def test_planung_defaults_to_first_available_lernziel(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        neueres_lernziel = Lernziel.objects.create(modulname="Projektmanagement", workload=80)
+
+        response = self.client.get(reverse("planung"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["ausgewaehltes_lernziel"], neueres_lernziel)

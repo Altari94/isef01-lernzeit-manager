@@ -32,4 +32,27 @@ def lernziele(request):
     )
 
 def planung(request):
-    return render(request, "learning_manager/planung.html")
+    lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
+    ausgewaehltes_lernziel = None
+    ausgewaehlte_id = request.GET.get("lernziel")
+
+    if lernziele_liste:
+        if ausgewaehlte_id:
+            try:
+                ausgewaehltes_lernziel = next(
+                    lernziel for lernziel in lernziele_liste
+                    if lernziel.pk == int(ausgewaehlte_id)
+                )
+            except (StopIteration, ValueError):
+                ausgewaehltes_lernziel = lernziele_liste[0]
+        else:
+            ausgewaehltes_lernziel = lernziele_liste[0]
+
+    return render(
+        request,
+        "learning_manager/planung.html",
+        {
+            "lernziele": lernziele_liste,
+            "ausgewaehltes_lernziel": ausgewaehltes_lernziel,
+        },
+    )

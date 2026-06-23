@@ -9,10 +9,38 @@
 </section>
 
 <section class="planung-layout">
+    <div class="card planung-selection-card">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-6 col-lg-4">
+                <label class="form-label" for="planung-lernziel">Lernziel</label>
+                <select id="planung-lernziel" name="lernziel" class="form-select" {% if not lernziele %}disabled{% endif %} onchange="this.form.submit()">
+                    {% if lernziele %}
+                        {% for lernziel in lernziele %}
+                            <option value="{{ lernziel.id }}" {% if ausgewaehltes_lernziel and lernziel.id == ausgewaehltes_lernziel.id %}selected{% endif %}>
+                                {{ lernziel.modulname }}
+                            </option>
+                        {% endfor %}
+                    {% else %}
+                        <option selected>Keine Lernziele vorhanden</option>
+                    {% endif %}
+                </select>
+            </div>
+        </form>
+    </div>
+
     <div class="card planung-overview-card">
         <div class="planung-section-header">
-            <h2>Grobplanung - Softwaretechnik (6 Monate)</h2>
-            <p>Verplant: <span>120 h</span> / 120 h · vollständig</p>
+            <h2>
+                Grobplanung - {% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.modulname }}{% else %}Kein Lernziel ausgewählt{% endif %} (6 Monate)
+            </h2>
+            <p>
+                {% if ausgewaehltes_lernziel %}
+                    Verplant: <span>{{ ausgewaehltes_lernziel.workload }} h</span> / {{ ausgewaehltes_lernziel.workload }} h
+                    · {% if ausgewaehltes_lernziel.vollstaendig %}vollständig{% else %}unvollständig{% endif %}
+                {% else %}
+                    Noch kein Lernziel ausgewählt
+                {% endif %}
+            </p>
         </div>
 
         <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6">
@@ -115,7 +143,14 @@
 
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="lernziel">Lernziel</label>
-                            <input id="lernziel" type="text" class="form-control" placeholder="Softwaretechnik">
+                            <input
+                                id="lernziel"
+                                type="text"
+                                class="form-control"
+                                value="{% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.modulname }}{% endif %}"
+                                placeholder="Kein Lernziel ausgewählt"
+                                readonly
+                            >
                         </div>
 
                         <div class="col-12 col-md-6">

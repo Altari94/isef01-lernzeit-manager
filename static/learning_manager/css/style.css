@@ -270,6 +270,12 @@ textarea {
     margin-top: 32px;
 }
 
+.planung-selection-card {
+    min-height: auto;
+    margin-bottom: 20px;
+    padding-bottom: 24px;
+}
+
 .planung-overview-card {
     min-height: auto;
     padding-bottom: 28px;
