@@ -31,6 +31,22 @@ class LernzielForm(forms.ModelForm):
         }),
     )
 
+    zieltyp = forms.ChoiceField(
+        required=False,
+        choices=[("", "Bitte wählen (optional)")] + Lernziel.ZIELTYP_CHOICES,
+        widget=forms.Select(attrs={
+            "class": "form-select",
+        }),
+    )
+
+    pruefungsdatum = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={
+            "class": "form-control",
+            "type": "date",
+        }),
+    )
+
     class Meta:
         model = Lernziel
         fields = [
@@ -39,16 +55,6 @@ class LernzielForm(forms.ModelForm):
             "zieltyp",
             "pruefungsdatum",
         ]
-
-        widgets = {
-            "zieltyp": forms.Select(attrs={
-                "class": "form-select",
-            }),
-            "pruefungsdatum": forms.DateInput(attrs={
-                "class": "form-control",
-                "type": "date",
-            }),
-        }
 
     def clean_workload(self):
         workload = self.cleaned_data.get("workload")

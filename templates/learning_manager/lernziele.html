@@ -6,8 +6,8 @@
     <p>Ziele für die nächsten 6 Monate festlegen und verwalten</p>
 </section>
 
-<section class="content-grid">
-    <div class="card">
+<section class="content-grid lernziele-grid">
+    <div class="card lernziele-card">
         <h2>Neues Lernziel anlegen</h2>
 
         <form method="post" novalidate>
@@ -45,45 +45,48 @@
                         <div class="form-error">{{ error }}</div>
                     {% endfor %}
                 </div>
+
             </div>
 
             <div class="actions">
-                <button type="submit">+ Ziel speichern</button>
-                <a href="{% url 'lernziele' %}">Zurücksetzen</a>
+                <button type="submit" class="save-goal-button">+ Ziel speichern</button>
             </div>
         </form>
     </div>
 
-    <div class="card">
+    <div class="card lernziele-card">
         <h2>Bestehende Lernziele</h2>
 
         {% if lernziele %}
             <div class="goal-list">
                 {% for lernziel in lernziele %}
                     <div class="goal-item">
-                        <div>
-                            <strong>{{ lernziel.modulname }}</strong>
-                            <p>
+                        <span class="goal-marker {% if lernziel.vollstaendig %}goal-marker-complete{% else %}goal-marker-incomplete{% endif %}"></span>
+
+                        <div class="goal-content">
+                            <div class="goal-headline">
+                                <strong>{{ lernziel.modulname }}</strong>
+                                {% if lernziel.vollstaendig %}
+                                    <span class="status-badge status-complete">Vollständig</span>
+                                {% else %}
+                                    <span class="status-badge status-incomplete">Unvollständig</span>
+                                {% endif %}
+                            </div>
+
+                            <p class="goal-meta">
                                 {{ lernziel.get_zieltyp_display|default:"Kein Zieltyp" }}
-                                · {{ lernziel.workload }} h
                                 {% if lernziel.pruefungsdatum %}
                                     · {{ lernziel.pruefungsdatum|date:"d.m.Y" }}
                                 {% endif %}
-                                {% if lernziel.planungsbeginn and lernziel.planungsende %}
-                                    · Planung: {{ lernziel.planungsbeginn|date:"d.m.Y" }} - {{ lernziel.planungsende|date:"d.m.Y" }}
-                                {% endif %}
+                                · {{ lernziel.workload }} h
                             </p>
-                        </div>
 
-                        {% if lernziel.vollstaendig %}
-    <span class="status-badge status-complete">
-        Vollständig
-    </span>
-{% else %}
-    <span class="status-badge status-incomplete">
-        Unvollständig
-    </span>
-{% endif %}
+                            {% if lernziel.planungsbeginn and lernziel.planungsende %}
+                                <p class="goal-plan">
+                                    Planungszeitraum: {{ lernziel.planungsbeginn|date:"d.m.Y" }} - {{ lernziel.planungsende|date:"d.m.Y" }}
+                                </p>
+                            {% endif %}
+                        </div>
                     </div>
                 {% endfor %}
             </div>
