@@ -12,4 +12,7 @@ class LernzielAdmin(admin.ModelAdmin):
         "status",
         "vollstaendig",
         "erstellt_am",
+        "planungsbeginn",
+        "planungsende",
     )
+

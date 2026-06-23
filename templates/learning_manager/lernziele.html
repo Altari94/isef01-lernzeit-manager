@@ -69,6 +69,9 @@
                                 {% if lernziel.pruefungsdatum %}
                                     · {{ lernziel.pruefungsdatum|date:"d.m.Y" }}
                                 {% endif %}
+                                {% if lernziel.planungsbeginn and lernziel.planungsende %}
+                                    · Planung: {{ lernziel.planungsbeginn|date:"d.m.Y" }} - {{ lernziel.planungsende|date:"d.m.Y" }}
+                                {% endif %}
                             </p>
                         </div>
 

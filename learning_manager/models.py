@@ -1,5 +1,8 @@
 from django.db import models
 
+from datetime import timedelta
+from django.utils import timezone
+
 
 class Lernziel(models.Model):
     """
@@ -46,6 +49,16 @@ class Lernziel(models.Model):
         blank=True,
     )
 
+    planungsbeginn = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    planungsende = models.DateField(
+        null=True,
+        blank=True,
+    )
+
     status = models.CharField(
         max_length=30,
         choices=STATUS_CHOICES,
@@ -65,9 +78,21 @@ class Lernziel(models.Model):
         AK.01.2:
         Ein Lernziel gilt als vollständig beschrieben,
         wenn Zieltyp und Prüfungsdatum zusätzlich vorhanden sind.
+
+        AK.01.4:
+        Das System ordnet dem Lernziel einen Planungszeitraum
+        von maximal sechs Monaten zu.
         """
         self.vollstaendig = bool(self.zieltyp and self.pruefungsdatum)
+
+        if not self.planungsbeginn:
+            self.planungsbeginn = timezone.now().date()
+
+        if self.planungsbeginn and not self.planungsende:
+            self.planungsende = self.planungsbeginn + timedelta(days=183)
+
         super().save(*args, **kwargs)
 
     def __str__(self):
         return self.modulname
+
