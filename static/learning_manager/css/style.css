@@ -198,3 +198,13 @@ textarea {
     color: #b42318;
     font-size: 12px;
 }
+
+.status-complete {
+    background: #d1fadf;
+    color: #067647;
+}
+
+.status-incomplete {
+    background: #fff1bd;
+    color: #8a6a00;
+}

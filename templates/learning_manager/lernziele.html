@@ -72,9 +72,15 @@
                             </p>
                         </div>
 
-                        <span class="status-badge">
-                            {{ lernziel.get_status_display }}
-                        </span>
+                        {% if lernziel.vollstaendig %}
+    <span class="status-badge status-complete">
+        Vollständig
+    </span>
+{% else %}
+    <span class="status-badge status-incomplete">
+        Unvollständig
+    </span>
+{% endif %}
                     </div>
                 {% endfor %}
             </div>
