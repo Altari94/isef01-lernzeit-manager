@@ -1,0 +1,108 @@
+{% extends "learning_manager/base.html" %}
+
+{% block title %}Lernziele{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Lernziele</h1>
+    <p>Ziele für die nächsten 6 Monate festlegen und verwalten</p>
+</section>
+
+{% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<section class="content-grid">
+    <div class="card">
+        <h2>Neues Lernziel anlegen</h2>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="modulname">Modulname</label>
+                    <input id="modulname" name="modulname" type="text" placeholder="z. B. Softwaretechnik" required>
+                    <small>AK.01.1: Erforderlich (Mindestangabe)</small>
+                </div>
+
+                <div class="form-field">
+                    <label for="workload">Workload laut Modulhandbuch (Std.)</label>
+                    <input id="workload" name="workload" type="number" placeholder="z. B. 120" required>
+                    <small>AK.01.1: Erforderlich (Mindestangabe)</small>
+                </div>
+
+                <div class="form-field">
+                    <label for="zieltyp">Zieltyp</label>
+                    <input id="zieltyp" name="zieltyp" type="text" placeholder="z. B. Klausur bestehen">
+                    <small>AK.01.2: Erforderlich für Vollständigkeit</small>
+                </div>
+
+                <div class="form-field">
+                    <label for="pruefungsdatum">Prüfungsdatum</label>
+                    <input id="pruefungsdatum" name="pruefungsdatum" type="date">
+                    <small>AK.01.2: Erforderlich für Vollständigkeit</small>
+                </div>
+
+                <div class="form-field full-width">
+                    <label for="notizen">Notizen (optional)</label>
+                    <textarea id="notizen" name="notizen" placeholder="Eigene Anmerkungen zum Modul..."></textarea>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit">+ Ziel speichern</button>
+                <a href="{% url 'lernziele' %}">Zurücksetzen</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Bestehende Lernziele</h2>
+
+        {% if lernziele %}
+            <table class="lernziele-table">
+                <thead>
+                    <tr>
+                        <th>Modulname</th>
+                        <th>Workload (h)</th>
+                        <th>Zieltyp</th>
+                        <th>Prüfungsdatum</th>
+                        <th>Status</th>
+                        <th>Planungszeitraum bis</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lz in lernziele %}
+                        <tr>
+                            <td>{{ lz.modulname }}</td>
+                            <td>{{ lz.workload }}</td>
+                            <td>{{ lz.zieltyp|default:"—" }}</td>
+                            <td>{{ lz.pruefungsdatum|default:"—" }}</td>
+                            <td>
+                                {% if lz.ist_vollstaendig %}
+                                    <strong style="color: green;">AK.01.2: Vollständig</strong>
+                                {% elif lz.ist_angelegt %}
+                                    <strong style="color: orange;">AK.01.1: Angelegt (unvollständig)</strong>
+                                {% else %}
+                                    <strong style="color: red;">AK.01.5: Ungültig</strong>
+                                {% endif %}
+                            </td>
+                            <td>{{ lz.planungszeitraum_ende|date:"d.m.Y" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-state">
+                Noch keine Lernziele vorhanden. (AK.01.3: Lernziele erscheinen hier nach dem Speichern)
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

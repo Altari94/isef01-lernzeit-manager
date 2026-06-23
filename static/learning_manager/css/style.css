@@ -1,0 +1,148 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5eedb;
+    color: #17294d;
+}
+
+.navbar {
+    height: 64px;
+    background: #17294d;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 56px;
+}
+
+.brand {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.navbar nav {
+    display: flex;
+    gap: 32px;
+}
+
+.navbar a {
+    color: #c7d2e4;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.navbar a.active {
+    background: #b9dcf5;
+    color: #17294d;
+    padding: 10px 24px;
+    border-radius: 999px;
+}
+
+.timer-placeholder {
+    background: rgba(255, 255, 255, 0.08);
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 14px;
+}
+
+.page {
+    padding: 90px 110px;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 32px;
+}
+
+.page-header p {
+    color: #66708a;
+}
+
+.content-grid {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.card {
+    background: white;
+    border: 1px solid #d8cfb8;
+    border-radius: 16px;
+    padding: 32px;
+    min-height: 420px;
+}
+
+.card h2 {
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #747b92;
+    margin-bottom: 24px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 18px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-field.full-width {
+    grid-column: span 2;
+}
+
+label {
+    font-size: 13px;
+    color: #747b92;
+}
+
+input,
+textarea {
+    border: 1px solid #d8cfb8;
+    background: #f5eedb;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 14px;
+}
+
+textarea {
+    min-height: 70px;
+}
+
+.actions {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+button {
+    background: #17294d;
+    color: white;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 26px;
+    font-weight: 600;
+}
+
+.actions a {
+    color: #66708a;
+    text-decoration: none;
+}
+
+.empty-state {
+    color: #66708a;
+    font-size: 14px;
+    padding: 24px 0;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #e1d7c2;
+    margin: 28px 0;
+}

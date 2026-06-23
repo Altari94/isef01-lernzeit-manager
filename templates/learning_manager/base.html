@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>LernzeitManager</title>
+    <link rel="stylesheet" href="{% static 'learning_manager/css/style.css' %}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand">LernzeitManager</div>
+
+        <nav>
+            <a href="#">Dashboard</a>
+            <a href="{% url 'lernziele' %}" class="active">Lernziele</a>
+            <a href="#">Planung</a>
+            <a href="#">Auswertung</a>
+        </nav>
+
+        <div class="timer-placeholder">
+            Softwaretechnik&nbsp;&nbsp; 00:00:00
+        </div>
+    </header>
+
+    <main class="page">
+        {% block content %}
+        {% endblock %}
+    </main>
+</body>
+</html>
