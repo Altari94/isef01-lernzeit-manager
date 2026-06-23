@@ -1,88 +1,73 @@
-"""
-Models für die Lernziel-Komponente.
-
-Enthält die Datendefinition und Geschäftslogik für UC01: Lernziele festlegen.
-"""
-
-from datetime import timedelta
 from django.db import models
-from django.utils import timezone
 
 
 class Lernziel(models.Model):
     """
-    Modell für ein Lernziel.
+    Zentrales Datenobjekt der Anwendung.
 
-    Akzeptanzkriterien:
-    - AK.01.1: Ein Lernziel gilt als angelegt, wenn Modulname und Workload erfasst wurden.
-    - AK.01.2: Ein Lernziel gilt als vollständig beschrieben, wenn zusätzlich ein
-               Prüfungsdatum und ein Zieltyp hinterlegt sind.
-    - AK.01.4: Das System ordnet dem Lernziel einen Planungszeitraum von max. 6 Monaten zu.
+    UC01: Lernziele festlegen.
+    Ein Lernziel bildet die Grundlage für Planung, Lernzeiterfassung,
+    Meilensteine, Auswertung und Erinnerungen.
     """
 
-    # AK.01.1: Mindestangaben
-    modulname = models.CharField(
-        max_length=200,
-        help_text="Modulname (von AK.01.1: Mindestangabe)"
-    )
-    workload = models.PositiveIntegerField(
-        null=True,
+    STATUS_OFFEN = "offen"
+    STATUS_IN_BEARBEITUNG = "in_bearbeitung"
+    STATUS_ERREICHT = "erreicht"
+    STATUS_ABGESCHLOSSEN = "abgeschlossen"
+
+    STATUS_CHOICES = [
+        (STATUS_OFFEN, "Offen"),
+        (STATUS_IN_BEARBEITUNG, "In Bearbeitung"),
+        (STATUS_ERREICHT, "Erreicht"),
+        (STATUS_ABGESCHLOSSEN, "Abgeschlossen"),
+    ]
+
+    ZIELTYP_KLAUSUR = "klausur"
+    ZIELTYP_BERICHT = "bericht"
+    ZIELTYP_MODUL = "modul"
+
+    ZIELTYP_CHOICES = [
+        (ZIELTYP_KLAUSUR, "Klausur bestehen"),
+        (ZIELTYP_BERICHT, "Bericht einreichen"),
+        (ZIELTYP_MODUL, "Modul abschließen"),
+    ]
+
+    modulname = models.CharField(max_length=100)
+    workload = models.PositiveIntegerField()
+
+    zieltyp = models.CharField(
+        max_length=30,
+        choices=ZIELTYP_CHOICES,
         blank=True,
-        help_text="Workload in Stunden (von AK.01.1: Mindestangabe)"
     )
 
-    # AK.01.2: Zusätzliche Angaben für Vollständigkeit
-    zieltyp = models.CharField(
-        max_length=100,
-        blank=True,
-        help_text="Zieltyp (von AK.01.2: erforderlich für Vollständigkeit)"
-    )
     pruefungsdatum = models.DateField(
         null=True,
         blank=True,
-        help_text="Prüfungsdatum (von AK.01.2: erforderlich für Vollständigkeit)"
     )
 
-    # Optionale Angabe
-    notizen = models.TextField(
-        blank=True,
-        help_text="Optionale Notizen"
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default=STATUS_OFFEN,
     )
 
-    # Metadaten
-    erstellt_am = models.DateTimeField(auto_now_add=True)
-    aktualisiert_am = models.DateTimeField(auto_now=True)
+    vollstaendig = models.BooleanField(
+        default=False,
+    )
 
-    class Meta:
-        verbose_name = "Lernziel"
-        verbose_name_plural = "Lernziele"
-        ordering = ["-erstellt_am"]
+    erstellt_am = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    def save(self, *args, **kwargs):
+        """
+        AK.01.2:
+        Ein Lernziel gilt als vollständig beschrieben,
+        wenn Zieltyp und Prüfungsdatum zusätzlich vorhanden sind.
+        """
+        self.vollstaendig = bool(self.zieltyp and self.pruefungsdatum)
+        super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.modulname} (Workload: {self.workload}h)"
-
-    def ist_angelegt(self):
-        """
-        AK.01.1: Ein Lernziel gilt als angelegt, wenn Modulname und Workload erfasst wurden.
-        """
-        return bool(self.modulname and self.workload)
-
-    def ist_vollstaendig(self):
-        """
-        AK.01.2: Ein Lernziel gilt als vollständig beschrieben, wenn zusätzlich
-                 ein Prüfungsdatum und ein Zieltyp hinterlegt sind.
-        """
-        return (
-            self.ist_angelegt()
-            and bool(self.zieltyp)
-            and bool(self.pruefungsdatum)
-        )
-
-    def planungszeitraum_ende(self):
-        """
-        AK.01.4: Das System ordnet dem Lernziel einen Planungszeitraum von max. 6 Monaten zu.
-
-        Berechnet das Ende des Planungszeitraums als 6 Monate nach dem Erstellungsdatum.
-        """
-        return self.erstellt_am + timedelta(days=180)  # ca. 6 Monate
-
+        return self.modulname

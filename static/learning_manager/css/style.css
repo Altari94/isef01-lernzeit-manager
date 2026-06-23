@@ -146,3 +146,13 @@ hr {
     border-top: 1px solid #e1d7c2;
     margin: 28px 0;
 }
+
+input,
+select,
+textarea {
+    border: 1px solid #d8cfb8;
+    background: #f5eedb;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 14px;
+}
