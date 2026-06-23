@@ -1,0 +1,135 @@
+{% extends "learning_manager/base.html" %}
+
+{% block title %}Planung{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Planung</h1>
+    <p>Grob- und Detailplanung für Ihre Lernziele</p>
+</section>
+
+<section class="planung-layout">
+    <div class="card planung-overview-card">
+        <div class="planung-section-header">
+            <h2>Grobplanung - Softwaretechnik (6 Monate)</h2>
+            <p>Verplant: <span>120 h</span> / 120 h · vollständig</p>
+        </div>
+
+        <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6">
+            <div class="col">
+                <div class="month-card">
+                    <span class="month-card-label">Jan</span>
+                    <strong>15</strong>
+                    <span class="month-card-unit">Std.</span>
+                    <div class="month-card-bar"><span style="width: 74%;"></span></div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="month-card">
+                    <span class="month-card-label">Feb</span>
+                    <strong>20</strong>
+                    <span class="month-card-unit">Std.</span>
+                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="month-card">
+                    <span class="month-card-label">Mär</span>
+                    <strong>20</strong>
+                    <span class="month-card-unit">Std.</span>
+                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="month-card">
+                    <span class="month-card-label">Apr</span>
+                    <strong>25</strong>
+                    <span class="month-card-unit">Std.</span>
+                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="month-card">
+                    <span class="month-card-label">Mai</span>
+                    <strong>25</strong>
+                    <span class="month-card-unit">Std.</span>
+                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="month-card month-card-active">
+                    <span class="month-card-label">Jun</span>
+                    <strong>15</strong>
+                    <span class="month-card-unit">Std.</span>
+                    <div class="month-card-bar"><span style="width: 74%;"></span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 g-xl-4 mt-1">
+        <div class="col-12 col-xl-6">
+            <div class="card planung-subcard detailplanung-card">
+                <h2>Detailplanung - Juni 2026</h2>
+
+                <div class="detail-cards">
+                    <div class="detail-card">
+                        <span class="detail-card-week">KW 23</span>
+                        <strong>Kapitel 5-6 lesen</strong>
+                        <p>4 h geplant</p>
+                    </div>
+                    <div class="detail-card">
+                        <span class="detail-card-week">KW 24</span>
+                        <strong>Übungsklausur lösen</strong>
+                        <p>6 h geplant</p>
+                    </div>
+                    <div class="detail-card">
+                        <span class="detail-card-week">KW 25</span>
+                        <strong>Wiederholung &amp; Fragen</strong>
+                        <p>3 h geplant</p>
+                    </div>
+                    <div class="detail-card detail-card-placeholder">
+                        <span class="detail-card-week">KW 26</span>
+                        <strong>+ Ziel hinzufügen</strong>
+                        <p>Noch keine Zwischenziele</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-6">
+            <div class="card planung-subcard zwischenziel-card">
+                <h2>Neues Zwischenziel</h2>
+
+                <form>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="beschreibung">Beschreibung</label>
+                            <input id="beschreibung" type="text" class="form-control" placeholder="z. B. Kapitel 7 lesen">
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="zieldatum">Zieldatum</label>
+                            <input id="zieldatum" type="text" class="form-control" placeholder="">
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="lernziel">Lernziel</label>
+                            <input id="lernziel" type="text" class="form-control" placeholder="Softwaretechnik">
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="stunden">Geplante Stunden</label>
+                            <input id="stunden" type="text" class="form-control" placeholder="z. B. 4">
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button type="button" class="save-goal-button">+ Zwischenziel speichern</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

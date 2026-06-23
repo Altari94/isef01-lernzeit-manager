@@ -266,6 +266,134 @@ textarea {
     color: #8a6a00;
 }
 
+.planung-layout {
+    margin-top: 32px;
+}
+
+.planung-overview-card {
+    min-height: auto;
+    padding-bottom: 28px;
+}
+
+.planung-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.planung-section-header h2,
+.planung-subcard h2 {
+    margin: 0;
+}
+
+.planung-section-header p {
+    margin: 0;
+    color: #66708a;
+    font-size: 0.98rem;
+}
+
+.planung-section-header p span {
+    color: #2f8f54;
+    font-weight: 600;
+}
+
+.planung-subcard {
+    min-height: 310px;
+}
+
+.month-card {
+    height: 100%;
+    background: #f5eed6;
+    border: 1px solid #ddd0ab;
+    border-radius: 18px;
+    padding: 16px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.month-card-active {
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid #2b3d66;
+}
+
+.month-card-label {
+    color: #7d8498;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+}
+
+.month-card strong {
+    font-size: 2.15rem;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.month-card-unit {
+    margin-top: 2px;
+    color: #6d768e;
+    font-size: 0.95rem;
+}
+
+.month-card-bar {
+    width: 100%;
+    height: 5px;
+    margin-top: 14px;
+    border-radius: 999px;
+    background: #ddd6c2;
+    overflow: hidden;
+}
+
+.month-card-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #25365d;
+}
+
+.detail-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.detail-card {
+    min-height: 108px;
+    background: #f5eed6;
+    border: 1px solid #ddd0ab;
+    border-radius: 16px;
+    padding: 14px 16px;
+}
+
+.detail-card-week {
+    display: block;
+    color: #7c8398;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+}
+
+.detail-card strong {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.detail-card p {
+    margin: 8px 0 0;
+    color: #66708a;
+    font-size: 0.95rem;
+}
+
+.detail-card-placeholder {
+    border-style: dashed;
+}
+
 .save-goal-button:hover,
 .save-goal-button:focus-visible {
     background: #20345e;
@@ -287,6 +415,10 @@ textarea:focus {
         padding-left: 32px;
         padding-right: 32px;
     }
+
+    .detail-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 991.98px) {
@@ -302,6 +434,10 @@ textarea:focus {
     }
 
     .card {
+        min-height: auto;
+    }
+
+    .planung-subcard {
         min-height: auto;
     }
 }
@@ -327,6 +463,14 @@ textarea:focus {
 
     .goal-item {
         gap: 12px;
+    }
+
+    .planung-section-header {
+        align-items: flex-start;
+    }
+
+    .detail-cards {
+        grid-template-columns: 1fr;
     }
 }
 

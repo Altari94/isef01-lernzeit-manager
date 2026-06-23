@@ -30,3 +30,6 @@ def lernziele(request):
             "lernziele": lernziele_liste,
         },
     )
+
+def planung(request):
+    return render(request, "learning_manager/planung.html")
