@@ -114,6 +114,11 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.stoppuhr-button-save {
+    background: #d5f2df;
+    color: #17402a;
+}
+
 .stoppuhr-button:disabled {
     background: rgba(255, 255, 255, 0.18);
     color: rgba(255, 255, 255, 0.72);

@@ -18,7 +18,13 @@
             <a href="#">Auswertung</a>
         </nav>
 
-        <section id="stoppuhr-widget" class="stoppuhr-widget" aria-label="Lernzeit-Stoppuhr" data-status="bereit">
+        <section
+            id="stoppuhr-widget"
+            class="stoppuhr-widget"
+            aria-label="Lernzeit-Stoppuhr"
+            data-status="bereit"
+            data-dauer-sekunden="0"
+        >
             <div class="stoppuhr-meta">
                 <span class="stoppuhr-label">Lernziel</span>
                 <label class="visually-hidden" for="stoppuhr-lernziel-auswahl">Lernziel auswählen</label>
@@ -40,7 +46,17 @@
                 <button type="button" id="stoppuhr-start" class="stoppuhr-button" disabled>Start</button>
                 <button type="button" id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary" disabled>Pause</button>
                 <button type="button" id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary" disabled>Stopp</button>
+                <button
+                    type="button"
+                    id="stoppuhr-speichern"
+                    class="stoppuhr-button stoppuhr-button-save"
+                    disabled
+                    hidden
+                >
+                    Lernzeit speichern
+                </button>
             </div>
+            <input type="hidden" id="stoppuhr-dauer-sekunden" name="dauer_sekunden" value="">
             <p id="stoppuhr-hinweis" class="stoppuhr-hinweis" role="status" aria-live="polite">
                 Bitte zuerst ein Lernziel auswählen.
             </p>

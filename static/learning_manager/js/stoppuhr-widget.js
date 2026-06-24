@@ -18,6 +18,8 @@
         const startButton = document.getElementById("stoppuhr-start");
         const pauseButton = document.getElementById("stoppuhr-pause");
         const stoppButton = document.getElementById("stoppuhr-stopp");
+        const speichernButton = document.getElementById("stoppuhr-speichern");
+        const dauerInput = document.getElementById("stoppuhr-dauer-sekunden");
         const statusAnzeige = document.getElementById("stoppuhr-status");
         const hinweis = document.getElementById("stoppuhr-hinweis");
 
@@ -41,6 +43,11 @@
             zeitAnzeige.textContent = formatDuration(seconds);
         }
 
+        function updateStoredDuration(seconds) {
+            widget.dataset.dauerSekunden = String(seconds);
+            dauerInput.value = String(seconds);
+        }
+
         function setStatus(nextStatus, message) {
             status = nextStatus;
             widget.dataset.status = nextStatus;
@@ -54,10 +61,13 @@
             const goalSelected = hasSelectedGoal();
             const isRunning = status === "laeuft";
             const isPaused = status === "pausiert";
+            const isStopped = status === "gestoppt";
 
             startButton.disabled = !goalSelected || isRunning || isPaused;
             pauseButton.disabled = !goalSelected || (!isRunning && !isPaused);
             stoppButton.disabled = !goalSelected || (status !== "laeuft" && status !== "pausiert");
+            speichernButton.disabled = !goalSelected || !isStopped;
+            speichernButton.hidden = !isStopped;
             pauseButton.textContent = isPaused ? "Fortsetzen" : "Pause";
 
             if (!goalSelected && status === "bereit") {
@@ -72,6 +82,7 @@
 
             const currentElapsedSeconds = elapsedSeconds + Math.floor((Date.now() - startTimestamp) / 1000);
             updateDisplayedTime(currentElapsedSeconds);
+            updateStoredDuration(currentElapsedSeconds);
         }
 
         function startTimer() {
@@ -95,6 +106,7 @@
                 startTimestamp = null;
                 clearTimerInterval();
                 updateDisplayedTime(elapsedSeconds);
+                updateStoredDuration(elapsedSeconds);
                 setStatus("pausiert", "Zeitmessung pausiert.");
                 syncControls();
                 return;
@@ -117,9 +129,8 @@
             startTimestamp = null;
             clearTimerInterval();
             updateDisplayedTime(elapsedSeconds);
-            setStatus("bereit", "Zeitmessung beendet. Speicherung folgt im nächsten Schritt.");
-            elapsedSeconds = 0;
-            updateDisplayedTime(elapsedSeconds);
+            updateStoredDuration(elapsedSeconds);
+            setStatus("gestoppt", "Zeitmessung beendet. Bitte Lernzeit zum Speichern bestätigen.");
             syncControls();
         }
 
@@ -138,6 +149,7 @@
         stoppButton.addEventListener("click", stopTimer);
 
         updateDisplayedTime(0);
+        updateStoredDuration(0);
         setStatus("bereit", "Bitte zuerst ein Lernziel auswählen.");
         syncControls();
     });

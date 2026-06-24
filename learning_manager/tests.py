@@ -1235,6 +1235,7 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
         self.assertContains(response, 'aria-label="Lernzeit-Stoppuhr"', html=False)
         self.assertContains(response, 'id="stoppuhr-widget"', html=False)
         self.assertContains(response, 'data-status="bereit"', html=False)
+        self.assertContains(response, 'data-dauer-sekunden="0"', html=False)
         self.assertContains(response, 'id="stoppuhr-lernziel-auswahl"', html=False)
         self.assertContains(response, "Lernziel auswählen")
         self.assertContains(response, 'id="stoppuhr-zeit"', html=False)
@@ -1258,6 +1259,14 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
             html=False,
         )
         self.assertContains(response, ">Stopp<", html=False)
+        self.assertContains(response, 'id="stoppuhr-speichern"', html=False)
+        self.assertContains(response, 'class="stoppuhr-button stoppuhr-button-save"', html=False)
+        self.assertContains(response, "disabled", html=False)
+        self.assertContains(response, "hidden", html=False)
+        self.assertContains(response, "Lernzeit speichern")
+        self.assertContains(response, 'id="stoppuhr-dauer-sekunden"', html=False)
+        self.assertContains(response, 'name="dauer_sekunden"', html=False)
+        self.assertContains(response, 'id="stoppuhr-dauer-sekunden" name="dauer_sekunden" value=""', html=False)
         self.assertContains(response, 'id="stoppuhr-hinweis"', html=False)
         self.assertContains(response, "Bitte zuerst ein Lernziel auswählen.")
 
