@@ -33,7 +33,13 @@
             <h2>
                 Grobplanung - {% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.modulname }}{% else %}Kein Lernziel ausgewählt{% endif %} (6 Monate)
             </h2>
-            <p>Stunden für sechs Monate erfassen</p>
+            <p>
+                {% if ausgewaehltes_lernziel %}
+                    Verplant: {{ verplante_stunden }} h / {{ workload }} h
+                {% else %}
+                    Stunden für sechs Monate erfassen
+                {% endif %}
+            </p>
         </div>
 
         {% if grobplanung_gespeichert %}
@@ -60,48 +66,15 @@
                 <input type="hidden" name="lernziel_id" value="{{ ausgewaehltes_lernziel.id }}">
             {% endif %}
             <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6">
-                <div class="col">
-                    <div class="month-card">
-                        <label class="month-card-label" for="monat-jan">Jan</label>
-                        <input id="monat-jan" name="jan" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20" value="{{ monatswerte.jan }}">
-                        <span class="month-card-unit">Std.</span>
+                {% for karte in monatskarten %}
+                    <div class="col">
+                        <div class="month-card{% if forloop.last %} month-card-active{% endif %}">
+                            <label class="month-card-label" for="monat-{{ karte.feldname }}">{{ karte.monatsname }}</label>
+                            <input id="monat-{{ karte.feldname }}" name="{{ karte.feldname }}" type="number" class="form-control month-card-input" min="0" step="1" value="{{ karte.wert }}">
+                            <span class="month-card-unit">Std.</span>
+                        </div>
                     </div>
-                </div>
-                <div class="col">
-                    <div class="month-card">
-                        <label class="month-card-label" for="monat-feb">Feb</label>
-                        <input id="monat-feb" name="feb" type="number" class="form-control month-card-input" min="0" step="1" placeholder="15" value="{{ monatswerte.feb }}">
-                        <span class="month-card-unit">Std.</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="month-card">
-                        <label class="month-card-label" for="monat-maer">Mär</label>
-                        <input id="monat-maer" name="maer" type="number" class="form-control month-card-input" min="0" step="1" placeholder="25" value="{{ monatswerte.maer }}">
-                        <span class="month-card-unit">Std.</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="month-card">
-                        <label class="month-card-label" for="monat-apr">Apr</label>
-                        <input id="monat-apr" name="apr" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20" value="{{ monatswerte.apr }}">
-                        <span class="month-card-unit">Std.</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="month-card">
-                        <label class="month-card-label" for="monat-mai">Mai</label>
-                        <input id="monat-mai" name="mai" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20" value="{{ monatswerte.mai }}">
-                        <span class="month-card-unit">Std.</span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="month-card month-card-active">
-                        <label class="month-card-label" for="monat-jun">Jun</label>
-                        <input id="monat-jun" name="jun" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20" value="{{ monatswerte.jun }}">
-                        <span class="month-card-unit">Std.</span>
-                    </div>
-                </div>
+                {% endfor %}
             </div>
 
             <div class="actions planung-month-actions">
