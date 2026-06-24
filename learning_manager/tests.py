@@ -213,6 +213,21 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(Zwischenziel.objects.count(), 1)
         self.assertEqual(Zwischenziel.objects.get().beschreibung, "Kapitel 7 lesen")
 
+    def test_zwischenziel_mit_juni_zieldatum_erhaelt_korrekte_iso_kalenderwoche(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zieldatum = date(2026, 6, 24)
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": zieldatum.isoformat(),
+            "geplante_stunden": 4,
+        })
+
+        zwischenziel = Zwischenziel.objects.get()
+        self.assertEqual(zwischenziel.kalenderwoche, zieldatum.isocalendar().week)
+
     def test_gespeichertes_zwischenziel_ist_dem_ausgewaehlten_lernziel_zugeordnet(self):
         erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
         zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
@@ -262,6 +277,123 @@ class UC02PlanungRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Zwischenziel wurde gespeichert.")
+
+    def test_gespeichertes_zwischenziel_erscheint_nach_reload_auf_der_planungsseite(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kapitel 7 lesen")
+
+    def test_zwischenziel_wird_in_der_passenden_kw_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zieldatum = date(2026, 6, 24)
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=zieldatum,
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f"KW {zieldatum.isocalendar().week}")
+
+    def test_beschreibung_und_geplante_stunden_sind_in_der_detailplanung_sichtbar(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kapitel 7 lesen")
+        self.assertContains(response, "4 h geplant")
+
+    def test_mehrere_zwischenziele_in_derselben_kw_werden_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        for beschreibung, stunden in [
+            ("Kapitel 7 lesen", 4),
+            ("Aufgabenblatt lösen", 2),
+        ]:
+            Zwischenziel.objects.create(
+                lernziel=lernziel,
+                beschreibung=beschreibung,
+                zieldatum=date(2026, 6, 24),
+                geplante_stunden=stunden,
+                kalenderwoche=0,
+            )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kapitel 7 lesen")
+        self.assertContains(response, "Aufgabenblatt lösen")
+        self.assertContains(response, "4 h geplant")
+        self.assertContains(response, "2 h geplant")
+
+    def test_zwischenziele_anderer_lernziele_werden_nicht_angezeigt(self):
+        ausgewaehltes_lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        anderes_lernziel = Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=ausgewaehltes_lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+        Zwischenziel.objects.create(
+            lernziel=anderes_lernziel,
+            beschreibung="ER-Modell wiederholen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=3,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": ausgewaehltes_lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kapitel 7 lesen")
+        self.assertNotContains(response, "ER-Modell wiederholen")
 
     def test_success_message_is_shown_after_saving_grobplanung(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -627,6 +759,19 @@ class ZwischenzielModelRegressionTests(TestCase):
         self.assertIn("Softwaretechnik", str(zwischenziel))
         self.assertIn("Kapitel 1 abschließen", str(zwischenziel))
         self.assertIn("28", str(zwischenziel))
+
+    def test_kalenderwoche_wird_automatisch_aus_zieldatum_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zieldatum = date(2026, 6, 24)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 1 abschließen",
+            zieldatum=zieldatum,
+            geplante_stunden=8,
+            kalenderwoche=0,
+        )
+
+        self.assertEqual(zwischenziel.kalenderwoche, zieldatum.isocalendar().week)
 
 
 class AP04MonatsfelderRegressionTests(TestCase):

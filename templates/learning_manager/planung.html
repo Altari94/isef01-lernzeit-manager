@@ -97,29 +97,23 @@
     <div class="row g-3 g-xl-4 mt-1">
         <div class="col-12 col-xl-6">
             <div class="card planung-subcard detailplanung-card">
-                <h2>Detailplanung - Juni 2026</h2>
+                <h2>Detailplanung - {{ detailplanung_monatstitel }}</h2>
 
                 <div class="detail-cards">
-                    <div class="detail-card">
-                        <span class="detail-card-week">KW 23</span>
-                        <strong>Kapitel 5-6 lesen</strong>
-                        <p>4 h geplant</p>
-                    </div>
-                    <div class="detail-card">
-                        <span class="detail-card-week">KW 24</span>
-                        <strong>Übungsklausur lösen</strong>
-                        <p>6 h geplant</p>
-                    </div>
-                    <div class="detail-card">
-                        <span class="detail-card-week">KW 25</span>
-                        <strong>Wiederholung &amp; Fragen</strong>
-                        <p>3 h geplant</p>
-                    </div>
-                    <div class="detail-card detail-card-placeholder">
-                        <span class="detail-card-week">KW 26</span>
-                        <strong>+ Ziel hinzufügen</strong>
-                        <p>Noch keine Zwischenziele</p>
-                    </div>
+                    {% for karte in detailplanung_karten %}
+                        <div class="detail-card{% if not karte.zwischenziele %} detail-card-placeholder{% endif %}">
+                            <span class="detail-card-week">KW {{ karte.kalenderwoche }}</span>
+                            {% if karte.zwischenziele %}
+                                {% for zwischenziel in karte.zwischenziele %}
+                                    <strong>{{ zwischenziel.beschreibung }}</strong>
+                                    <p>{{ zwischenziel.geplante_stunden }} h geplant</p>
+                                {% endfor %}
+                            {% else %}
+                                <strong>+ Ziel hinzufügen</strong>
+                                <p>Noch keine Zwischenziele</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
                 </div>
             </div>
         </div>

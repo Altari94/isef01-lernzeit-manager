@@ -137,6 +137,10 @@ class Zwischenziel(models.Model):
         verbose_name = "Zwischenziel"
         verbose_name_plural = "Zwischenziele"
 
+    def save(self, *args, **kwargs):
+        self.kalenderwoche = self.zieldatum.isocalendar().week
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return (
             f"{self.lernziel.modulname} - {self.beschreibung} "

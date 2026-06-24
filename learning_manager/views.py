@@ -1,3 +1,5 @@
+from calendar import monthrange
+from collections import defaultdict
 from datetime import date
 
 from django.shortcuts import redirect, render
@@ -47,6 +49,42 @@ def stundenwert_fuer_anzeige(wert):
     return max(stundenwert, 0)
 
 
+def ermittle_detailplanung(lernziel):
+    startdatum = lernziel.planungsbeginn if lernziel and lernziel.planungsbeginn else date.today()
+    erster_monatstag = date(startdatum.year, startdatum.month, 1)
+    letzter_tag = monthrange(erster_monatstag.year, erster_monatstag.month)[1]
+
+    kalenderwochen = []
+    bekannte_wochen = set()
+    for tag in range(1, letzter_tag + 1):
+        kalenderwoche = date(erster_monatstag.year, erster_monatstag.month, tag).isocalendar().week
+        if kalenderwoche not in bekannte_wochen:
+            bekannte_wochen.add(kalenderwoche)
+            kalenderwochen.append(kalenderwoche)
+
+    gruppierte_zwischenziele = defaultdict(list)
+    if lernziel:
+        zwischenziele = Zwischenziel.objects.filter(
+            lernziel=lernziel,
+            zieldatum__year=erster_monatstag.year,
+            zieldatum__month=erster_monatstag.month,
+        ).order_by("kalenderwoche", "zieldatum", "erstellt_am")
+
+        for zwischenziel in zwischenziele:
+            gruppierte_zwischenziele[zwischenziel.kalenderwoche].append(zwischenziel)
+
+    return {
+        "monatstitel": f"{MONATSNAMEN[erster_monatstag.month - 1]} {erster_monatstag.year}",
+        "karten": [
+            {
+                "kalenderwoche": kalenderwoche,
+                "zwischenziele": gruppierte_zwischenziele.get(kalenderwoche, []),
+            }
+            for kalenderwoche in kalenderwochen
+        ],
+    }
+
+
 def lernziele(request):
     """
     UC01: Lernziele festlegen.
@@ -86,6 +124,7 @@ def planung(request):
     planung_fehler = None
     monatswerte = {feldname: 0 for feldname in PLANUNGSFELDER}
     zwischenziel_form = ZwischenzielForm()
+    detailplanung = ermittle_detailplanung(None)
 
     if request.method == "POST":
         formular_typ = request.POST.get("formular_typ")
@@ -103,7 +142,6 @@ def planung(request):
             if ausgewaehltes_lernziel and zwischenziel_form.is_valid():
                 zwischenziel = zwischenziel_form.save(commit=False)
                 zwischenziel.lernziel = ausgewaehltes_lernziel
-                zwischenziel.kalenderwoche = zwischenziel.zieldatum.isocalendar().week
                 zwischenziel.save()
                 return redirect(
                     f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_gespeichert=1"
@@ -193,6 +231,8 @@ def planung(request):
         planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
         workload = ausgewaehltes_lernziel.workload
 
+    detailplanung = ermittle_detailplanung(ausgewaehltes_lernziel)
+
     anzeigewerte = {
         feldname: stundenwert_fuer_anzeige(wert)
         for feldname, wert in monatswerte.items()
@@ -233,5 +273,7 @@ def planung(request):
             "planungsstatus": planungsstatus,
             "planung_fehler": planung_fehler,
             "zwischenziel_form": zwischenziel_form,
+            "detailplanung_monatstitel": detailplanung["monatstitel"],
+            "detailplanung_karten": detailplanung["karten"],
         },
     )
