@@ -239,6 +239,7 @@ class UC02PlanungRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Verplant: 120 h / 120 h")
+        self.assertContains(response, "vollständig")
 
     def test_workload_comparison_shows_90_of_120_hours(self):
         lernziel = Lernziel.objects.create(
@@ -264,6 +265,7 @@ class UC02PlanungRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Verplant: 90 h / 120 h")
+        self.assertContains(response, "offen")
 
     def test_workload_comparison_shows_150_of_120_hours(self):
         lernziel = Lernziel.objects.create(
@@ -289,6 +291,7 @@ class UC02PlanungRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Verplant: 150 h / 120 h")
+        self.assertContains(response, "überplant")
 
 
 class GrobplanungModelRegressionTests(TestCase):

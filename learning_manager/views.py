@@ -82,6 +82,7 @@ def planung(request):
     ausgewaehlte_id = request.GET.get("lernziel")
     verplante_stunden = 0
     workload = None
+    planungsstatus = None
     planungsmonate = ermittle_planungsmonate(None)
 
     if request.method == "POST":
@@ -135,6 +136,13 @@ def planung(request):
                 monatswerte[feldname] = gespeicherte_grobplanungen[speicherwert]
             verplante_stunden += int(monatswerte[feldname])
 
+        if verplante_stunden == workload:
+            planungsstatus = "vollständig"
+        elif verplante_stunden < workload:
+            planungsstatus = "offen"
+        else:
+            planungsstatus = "überplant"
+
     monatskarten = [
         {
             "feldname": monatseintrag["feldname"],
@@ -154,5 +162,6 @@ def planung(request):
             "grobplanung_gespeichert": request.GET.get("gespeichert") == "1",
             "verplante_stunden": verplante_stunden,
             "workload": workload,
+            "planungsstatus": planungsstatus,
         },
     )
