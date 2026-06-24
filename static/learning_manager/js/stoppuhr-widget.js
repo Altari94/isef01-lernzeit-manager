@@ -14,17 +14,21 @@
         }
 
         const lernzielSelect = document.getElementById("stoppuhr-lernziel-auswahl");
+        const lernzielIdInput = document.getElementById("stoppuhr-lernziel-id");
         const zeitAnzeige = document.getElementById("stoppuhr-zeit");
         const startButton = document.getElementById("stoppuhr-start");
         const pauseButton = document.getElementById("stoppuhr-pause");
         const stoppButton = document.getElementById("stoppuhr-stopp");
         const speichernButton = document.getElementById("stoppuhr-speichern");
         const dauerInput = document.getElementById("stoppuhr-dauer-sekunden");
+        const startzeitInput = document.getElementById("stoppuhr-startzeit");
+        const endzeitInput = document.getElementById("stoppuhr-endzeit");
         const statusAnzeige = document.getElementById("stoppuhr-status");
         const hinweis = document.getElementById("stoppuhr-hinweis");
 
         let intervalId = null;
         let startTimestamp = null;
+        let sessionStartIso = "";
         let elapsedSeconds = 0;
         let status = "bereit";
 
@@ -48,6 +52,19 @@
             dauerInput.value = String(seconds);
         }
 
+        function setStartzeit(value) {
+            sessionStartIso = value;
+            startzeitInput.value = value;
+        }
+
+        function setEndzeit(value) {
+            endzeitInput.value = value;
+        }
+
+        function syncSelectedGoal() {
+            lernzielIdInput.value = lernzielSelect.value;
+        }
+
         function setStatus(nextStatus, message) {
             status = nextStatus;
             widget.dataset.status = nextStatus;
@@ -63,7 +80,8 @@
             const isPaused = status === "pausiert";
             const isStopped = status === "gestoppt";
 
-            startButton.disabled = !goalSelected || isRunning || isPaused;
+            lernzielSelect.disabled = isRunning || isPaused || isStopped;
+            startButton.disabled = !goalSelected || isRunning || isPaused || isStopped;
             pauseButton.disabled = !goalSelected || (!isRunning && !isPaused);
             stoppButton.disabled = !goalSelected || (status !== "laeuft" && status !== "pausiert");
             speichernButton.disabled = !goalSelected || !isStopped;
@@ -93,6 +111,9 @@
             }
 
             startTimestamp = Date.now();
+            if (!sessionStartIso) {
+                setStartzeit(new Date(startTimestamp).toISOString());
+            }
             clearTimerInterval();
             intervalId = window.setInterval(tick, 1000);
             tick();
@@ -130,11 +151,13 @@
             clearTimerInterval();
             updateDisplayedTime(elapsedSeconds);
             updateStoredDuration(elapsedSeconds);
+            setEndzeit(new Date().toISOString());
             setStatus("gestoppt", "Zeitmessung beendet. Bitte Lernzeit zum Speichern bestätigen.");
             syncControls();
         }
 
         lernzielSelect.addEventListener("change", function () {
+            syncSelectedGoal();
             if (!hasSelectedGoal() && status === "bereit") {
                 setStatus("bereit", "Bitte zuerst ein Lernziel auswählen.");
             } else if (hasSelectedGoal() && status === "bereit") {
@@ -150,6 +173,9 @@
 
         updateDisplayedTime(0);
         updateStoredDuration(0);
+        syncSelectedGoal();
+        setStartzeit("");
+        setEndzeit("");
         setStatus("bereit", "Bitte zuerst ein Lernziel auswählen.");
         syncControls();
     });

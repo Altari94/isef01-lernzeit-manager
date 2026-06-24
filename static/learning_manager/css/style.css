@@ -132,6 +132,16 @@ body {
     color: #c7d2e4;
 }
 
+.global-success-banner {
+    margin: 20px auto 0;
+    max-width: 1760px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: #d5f2df;
+    color: #17402a;
+    width: calc(100% - 12vw);
+}
+
 .page {
     padding: 88px 6vw 72px;
     max-width: 1760px;

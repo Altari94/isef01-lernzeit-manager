@@ -1237,7 +1237,10 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
         self.assertContains(response, 'data-status="bereit"', html=False)
         self.assertContains(response, 'data-dauer-sekunden="0"', html=False)
         self.assertContains(response, 'id="stoppuhr-lernziel-auswahl"', html=False)
+        self.assertContains(response, 'action="/lernzeit-speichern/"', html=False)
         self.assertContains(response, "Lernziel auswählen")
+        self.assertContains(response, 'id="stoppuhr-lernziel-id"', html=False)
+        self.assertContains(response, 'name="lernziel_id"', html=False)
         self.assertContains(response, 'id="stoppuhr-zeit"', html=False)
         self.assertContains(response, "00:00:00")
         self.assertContains(response, 'id="stoppuhr-status"', html=False)
@@ -1264,6 +1267,10 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
         self.assertContains(response, "disabled", html=False)
         self.assertContains(response, "hidden", html=False)
         self.assertContains(response, "Lernzeit speichern")
+        self.assertContains(response, 'id="stoppuhr-startzeit"', html=False)
+        self.assertContains(response, 'name="startzeit"', html=False)
+        self.assertContains(response, 'id="stoppuhr-endzeit"', html=False)
+        self.assertContains(response, 'name="endzeit"', html=False)
         self.assertContains(response, 'id="stoppuhr-dauer-sekunden"', html=False)
         self.assertContains(response, 'name="dauer_sekunden"', html=False)
         self.assertContains(response, 'id="stoppuhr-dauer-sekunden" name="dauer_sekunden" value=""', html=False)
@@ -1306,6 +1313,70 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
             """<script src="/static/learning_manager/js/stoppuhr-widget.js" defer></script>""",
             html=False,
         )
+
+
+class AP06LernzeitSpeichernRegressionTests(TestCase):
+    def test_gueltige_lernzeit_session_wird_gespeichert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": 1800,
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T10:30:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(LernzeitSession.objects.count(), 1)
+
+    def test_gespeicherte_session_ist_dem_ausgewaehlten_lernziel_zugeordnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": 900,
+            "startzeit": "2026-06-24T08:00:00Z",
+            "endzeit": "2026-06-24T08:15:00Z",
+            "next": reverse("planung"),
+        })
+
+        self.assertEqual(LernzeitSession.objects.get().lernziel, lernziel)
+
+    def test_dauer_sekunden_startzeit_und_endzeit_werden_korrekt_gespeichert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": 2700,
+            "startzeit": "2026-06-24T12:00:00Z",
+            "endzeit": "2026-06-24T12:45:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        session = LernzeitSession.objects.get()
+        self.assertEqual(session.dauer_sekunden, 2700)
+        self.assertIsNotNone(session.startzeit)
+        self.assertIsNotNone(session.endzeit)
+
+    def test_redirect_nach_erfolgreicher_speicherung_zurueck_auf_aktuelle_seite(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        ruecksprung = f"{reverse('planung')}?lernziel={lernziel.id}"
+
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": 600,
+            "startzeit": "2026-06-24T14:00:00Z",
+            "endzeit": "2026-06-24T14:10:00Z",
+            "next": ruecksprung,
+        })
+
+        self.assertRedirects(response, f"{ruecksprung}&lernzeit_gespeichert=1")
+
+    def test_erfolgsmeldung_wird_nach_redirect_angezeigt(self):
+        response = self.client.get(reverse("lernziele"), {"lernzeit_gespeichert": "1"})
+
+        self.assertContains(response, "Lernzeit wurde gespeichert.")
 
 
 class AP04MonatsfelderRegressionTests(TestCase):

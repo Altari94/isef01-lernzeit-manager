@@ -2,15 +2,30 @@ from calendar import monthrange
 from collections import defaultdict
 from datetime import date
 
+from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse
 
 from .forms import LernzielForm, ZwischenzielForm
-from .models import Grobplanung, Lernziel, Zwischenziel
+from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 
 PLANUNGSFELDER = ["jan", "feb", "maer", "apr", "mai", "jun"]
 MONATSNAMEN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+
+
+def _sicheres_redirect_ziel(request, ziel):
+    if ziel and url_has_allowed_host_and_scheme(
+        ziel,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return ziel
+
+    return reverse("lernziele")
 
 
 def ermittle_planungsmonate(lernziel):
@@ -111,6 +126,44 @@ def lernziele(request):
             "lernziele": lernziele_liste,
         },
     )
+
+
+def lernzeit_speichern(request):
+    if request.method != "POST":
+        return redirect("lernziele")
+
+    redirect_ziel = _sicheres_redirect_ziel(request, request.POST.get("next"))
+
+    try:
+        lernziel = Lernziel.objects.get(pk=int(request.POST.get("lernziel_id")))
+        dauer_sekunden = int(request.POST.get("dauer_sekunden"))
+    except (Lernziel.DoesNotExist, TypeError, ValueError):
+        return redirect(redirect_ziel)
+
+    if dauer_sekunden <= 0:
+        return redirect(redirect_ziel)
+
+    startzeit = parse_datetime(request.POST.get("startzeit", ""))
+    endzeit = parse_datetime(request.POST.get("endzeit", ""))
+
+    if startzeit is None or endzeit is None:
+        return redirect(redirect_ziel)
+
+    if timezone.is_naive(startzeit):
+        startzeit = timezone.make_aware(startzeit, timezone.get_current_timezone())
+
+    if timezone.is_naive(endzeit):
+        endzeit = timezone.make_aware(endzeit, timezone.get_current_timezone())
+
+    LernzeitSession.objects.create(
+        lernziel=lernziel,
+        startzeit=startzeit,
+        endzeit=endzeit,
+        dauer_sekunden=dauer_sekunden,
+    )
+
+    trennzeichen = "&" if "?" in redirect_ziel else "?"
+    return HttpResponseRedirect(f"{redirect_ziel}{trennzeichen}lernzeit_gespeichert=1")
 
 
 def planung(request):
