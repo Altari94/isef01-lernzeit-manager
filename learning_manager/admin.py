@@ -36,6 +36,7 @@ class ZwischenzielAdmin(admin.ModelAdmin):
         "zieldatum",
         "kalenderwoche",
         "geplante_stunden",
+        "status",
         "erstellt_am",
         "aktualisiert_am",
     )

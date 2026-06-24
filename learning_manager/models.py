@@ -4,6 +4,13 @@ from datetime import timedelta
 from django.utils import timezone
 
 
+class ZielStatus(models.TextChoices):
+    OFFEN = "offen", "Offen"
+    IN_BEARBEITUNG = "in_bearbeitung", "In Bearbeitung"
+    ERREICHT = "erreicht", "Erreicht"
+    ABGESCHLOSSEN = "abgeschlossen", "Abgeschlossen"
+
+
 class Lernziel(models.Model):
     """
     Zentrales Datenobjekt der Anwendung.
@@ -13,17 +20,12 @@ class Lernziel(models.Model):
     Meilensteine, Auswertung und Erinnerungen.
     """
 
-    STATUS_OFFEN = "offen"
-    STATUS_IN_BEARBEITUNG = "in_bearbeitung"
-    STATUS_ERREICHT = "erreicht"
-    STATUS_ABGESCHLOSSEN = "abgeschlossen"
+    STATUS_OFFEN = ZielStatus.OFFEN
+    STATUS_IN_BEARBEITUNG = ZielStatus.IN_BEARBEITUNG
+    STATUS_ERREICHT = ZielStatus.ERREICHT
+    STATUS_ABGESCHLOSSEN = ZielStatus.ABGESCHLOSSEN
 
-    STATUS_CHOICES = [
-        (STATUS_OFFEN, "Offen"),
-        (STATUS_IN_BEARBEITUNG, "In Bearbeitung"),
-        (STATUS_ERREICHT, "Erreicht"),
-        (STATUS_ABGESCHLOSSEN, "Abgeschlossen"),
-    ]
+    STATUS_CHOICES = ZielStatus.choices
 
     ZIELTYP_KLAUSUR = "klausur"
     ZIELTYP_BERICHT = "bericht"
@@ -121,6 +123,13 @@ class Grobplanung(models.Model):
 
 
 class Zwischenziel(models.Model):
+    STATUS_OFFEN = ZielStatus.OFFEN
+    STATUS_IN_BEARBEITUNG = ZielStatus.IN_BEARBEITUNG
+    STATUS_ERREICHT = ZielStatus.ERREICHT
+    STATUS_ABGESCHLOSSEN = ZielStatus.ABGESCHLOSSEN
+
+    STATUS_CHOICES = ZielStatus.choices
+
     lernziel = models.ForeignKey(
         Lernziel,
         on_delete=models.CASCADE,
@@ -130,6 +139,11 @@ class Zwischenziel(models.Model):
     zieldatum = models.DateField()
     geplante_stunden = models.PositiveIntegerField()
     kalenderwoche = models.PositiveIntegerField()
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default=STATUS_OFFEN,
+    )
     erstellt_am = models.DateTimeField(auto_now_add=True)
     aktualisiert_am = models.DateTimeField(auto_now=True)
 

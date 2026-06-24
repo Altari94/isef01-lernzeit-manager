@@ -2,6 +2,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 
 from django.test import TestCase
 from django.urls import reverse
@@ -1190,6 +1191,69 @@ class ZwischenzielModelRegressionTests(TestCase):
         )
 
         self.assertEqual(zwischenziel.kalenderwoche, zieldatum.isocalendar().week)
+
+    def test_lernziel_status_wird_gespeichert(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        self.assertEqual(lernziel.status, Lernziel.STATUS_IN_BEARBEITUNG)
+
+    def test_zwischenziel_status_wird_gespeichert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 1 abschließen",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=8,
+            kalenderwoche=28,
+            status=Zwischenziel.STATUS_ERREICHT,
+        )
+
+        self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_ERREICHT)
+
+    def test_lernziel_status_standardwert_ist_offen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        self.assertEqual(lernziel.status, Lernziel.STATUS_OFFEN)
+
+    def test_zwischenziel_status_standardwert_ist_offen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 1 abschließen",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=8,
+            kalenderwoche=28,
+        )
+
+        self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_OFFEN)
+
+    def test_lernziel_status_muss_definiertem_choice_entsprechen(self):
+        lernziel = Lernziel(
+            modulname="Softwaretechnik",
+            workload=120,
+            status="ungueltig",
+        )
+
+        with self.assertRaises(ValidationError):
+            lernziel.full_clean()
+
+    def test_zwischenziel_status_muss_definiertem_choice_entsprechen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel(
+            lernziel=lernziel,
+            beschreibung="Kapitel 1 abschließen",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=8,
+            kalenderwoche=28,
+            status="ungueltig",
+        )
+
+        with self.assertRaises(ValidationError):
+            zwischenziel.full_clean()
 
 
 class LernzeitSessionModelRegressionTests(TestCase):
