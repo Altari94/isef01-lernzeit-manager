@@ -303,10 +303,19 @@ textarea {
     margin: 0;
     color: #66708a;
     font-size: 0.98rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
-.planung-section-header p span {
-    color: #2f8f54;
+.planung-metric strong {
+    color: #17294d;
+    font-weight: 700;
+}
+
+.planung-status {
+    color: #66708a;
     font-weight: 600;
 }
 
@@ -325,6 +334,7 @@ textarea {
     align-items: center;
     justify-content: center;
     text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .month-card-active {
@@ -336,6 +346,7 @@ textarea {
     color: #7d8498;
     font-size: 0.95rem;
     margin-bottom: 10px;
+    letter-spacing: 0.04em;
 }
 
 .month-card-input {
@@ -384,7 +395,7 @@ textarea {
 .month-card-bar {
     width: 100%;
     height: 5px;
-    margin-top: 14px;
+    margin-top: 16px;
     border-radius: 999px;
     background: #ddd6c2;
     overflow: hidden;

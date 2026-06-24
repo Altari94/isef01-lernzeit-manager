@@ -155,7 +155,8 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="20"', html=False)
         self.assertContains(response, 'value="15"', html=False)
-        self.assertContains(response, "Verplant: 35 h / 120 h")
+        self.assertEqual(response.context["verplante_stunden"], 35)
+        self.assertEqual(response.context["workload"], 120)
 
     def test_existing_planning_is_loaded_into_month_fields(self):
         lernziel = Lernziel.objects.create(
@@ -298,28 +299,14 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, 'id="monat-mai"', html=False)
         self.assertContains(response, 'id="monat-jun"', html=False)
         self.assertContains(response, 'value="0"', count=6, html=False)
-        self.assertContains(response, "Verplant: 0 h / 120 h")
+        self.assertEqual(response.context["verplante_stunden"], 0)
+        self.assertEqual(response.context["workload"], 120)
 
-    def test_month_labels_are_generated_from_pruefungsdatum(self):
+    def test_planungsbeginn_is_used_for_month_labels(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
-            pruefungsdatum=date(2027, 6, 24),
-        )
-
-        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            [karte["monatsname"] for karte in response.context["monatskarten"]],
-            ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun"],
-        )
-
-    def test_without_pruefungsdatum_planungsbeginn_is_used_for_month_labels(self):
-        lernziel = Lernziel.objects.create(
-            modulname="Softwaretechnik",
-            workload=120,
-            planungsbeginn=date(2026, 6, 23),
+            planungsbeginn=date(2026, 6, 24),
         )
 
         response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
@@ -329,6 +316,48 @@ class UC02PlanungRegressionTests(TestCase):
             [karte["monatsname"] for karte in response.context["monatskarten"]],
             ["Jun", "Jul", "Aug", "Sep", "Okt", "Nov"],
         )
+        self.assertEqual(
+            [karte["jahr"] for karte in response.context["monatskarten"]],
+            [2026, 2026, 2026, 2026, 2026, 2026],
+        )
+
+    def test_pruefungsdatum_does_not_change_grobplanung_month_labels(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 24),
+            pruefungsdatum=date(2027, 6, 24),
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [karte["monatsname"] for karte in response.context["monatskarten"]],
+            ["Jun", "Jul", "Aug", "Sep", "Okt", "Nov"],
+        )
+        self.assertEqual(
+            [karte["jahr"] for karte in response.context["monatskarten"]],
+            [2026, 2026, 2026, 2026, 2026, 2026],
+        )
+
+    def test_saved_grobplanung_values_load_and_sum_from_planungszeitraum(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 24),
+            pruefungsdatum=date(2027, 6, 24),
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jun 2026", geplante_stunden=20)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jul 2026", geplante_stunden=15)
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="20"', html=False)
+        self.assertContains(response, 'value="15"', html=False)
+        self.assertEqual(response.context["verplante_stunden"], 35)
+        self.assertEqual(response.context["workload"], 120)
 
     def test_workload_comparison_shows_120_of_120_hours(self):
         lernziel = Lernziel.objects.create(
@@ -346,7 +375,8 @@ class UC02PlanungRegressionTests(TestCase):
         response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Verplant: 120 h / 120 h")
+        self.assertEqual(response.context["verplante_stunden"], 120)
+        self.assertEqual(response.context["workload"], 120)
         self.assertContains(response, "vollständig")
 
     def test_workload_comparison_shows_90_of_120_hours(self):
@@ -372,7 +402,8 @@ class UC02PlanungRegressionTests(TestCase):
         response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Verplant: 90 h / 120 h")
+        self.assertEqual(response.context["verplante_stunden"], 90)
+        self.assertEqual(response.context["workload"], 120)
         self.assertContains(response, "offen")
 
     def test_workload_comparison_shows_150_of_120_hours(self):
@@ -398,7 +429,8 @@ class UC02PlanungRegressionTests(TestCase):
         response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Verplant: 150 h / 120 h")
+        self.assertEqual(response.context["verplante_stunden"], 150)
+        self.assertEqual(response.context["workload"], 120)
         self.assertContains(response, "überplant")
 
     def test_changed_month_values_are_updated_after_saving(self):

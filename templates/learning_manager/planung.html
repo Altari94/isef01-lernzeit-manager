@@ -35,7 +35,8 @@
             </h2>
             <p>
                 {% if ausgewaehltes_lernziel %}
-                    Verplant: {{ verplante_stunden }} h / {{ workload }} h{% if planungsstatus %} · {{ planungsstatus }}{% endif %}
+                    <span class="planung-metric">Verplant: <strong>{{ verplante_stunden }} h</strong> / {{ workload }} h</span>
+                    {% if planungsstatus %}<span class="planung-status">· {{ planungsstatus }}</span>{% endif %}
                 {% else %}
                     Stunden für sechs Monate erfassen
                 {% endif %}
@@ -74,10 +75,13 @@
             <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6">
                 {% for karte in monatskarten %}
                     <div class="col">
-                        <div class="month-card{% if forloop.last %} month-card-active{% endif %}">
+                        <div class="month-card{% if karte.ist_aktueller_monat %} month-card-active{% endif %}">
                             <label class="month-card-label" for="monat-{{ karte.feldname }}">{{ karte.monatsname }}</label>
                             <input id="monat-{{ karte.feldname }}" name="{{ karte.feldname }}" type="number" class="form-control month-card-input" min="0" step="1" value="{{ karte.wert }}">
                             <span class="month-card-unit">Std.</span>
+                            <div class="month-card-bar" aria-hidden="true">
+                                <span style="width: {{ karte.fortschritt_prozent }}%;"></span>
+                            </div>
                         </div>
                     </div>
                 {% endfor %}

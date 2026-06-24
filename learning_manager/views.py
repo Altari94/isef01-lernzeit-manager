@@ -11,22 +11,10 @@ PLANUNGSFELDER = ["jan", "feb", "maer", "apr", "mai", "jun"]
 MONATSNAMEN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 
 
-def verschiebe_monat(jahr, monat, delta):
-    gesamtmonate = jahr * 12 + (monat - 1) + delta
-    neues_jahr = gesamtmonate // 12
-    neuer_monat = gesamtmonate % 12 + 1
-    return neues_jahr, neuer_monat
-
-
 def ermittle_planungsmonate(lernziel):
-    if lernziel and lernziel.pruefungsdatum:
-        zieljahr = lernziel.pruefungsdatum.year
-        zielmonat = lernziel.pruefungsdatum.month
-        startjahr, startmonat = verschiebe_monat(zieljahr, zielmonat, -5)
-    else:
-        startdatum = lernziel.planungsbeginn if lernziel and lernziel.planungsbeginn else date.today()
-        startjahr = startdatum.year
-        startmonat = startdatum.month
+    startdatum = lernziel.planungsbeginn if lernziel and lernziel.planungsbeginn else date.today()
+    startjahr = startdatum.year
+    startmonat = startdatum.month
 
     monate = []
     jahr = startjahr
@@ -38,6 +26,8 @@ def ermittle_planungsmonate(lernziel):
                 "feldname": feldname,
                 "anzeige": MONATSNAMEN[monat - 1],
                 "speicherwert": f"{MONATSNAMEN[monat - 1]} {jahr}",
+                "jahr": jahr,
+                "monat_nummer": monat,
             }
         )
         monat += 1
@@ -46,6 +36,15 @@ def ermittle_planungsmonate(lernziel):
             jahr += 1
 
     return monate
+
+
+def stundenwert_fuer_anzeige(wert):
+    try:
+        stundenwert = int(wert)
+    except (TypeError, ValueError):
+        return 0
+
+    return max(stundenwert, 0)
 
 
 def lernziele(request):
@@ -172,11 +171,27 @@ def planung(request):
         planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
         workload = ausgewaehltes_lernziel.workload
 
+    anzeigewerte = {
+        feldname: stundenwert_fuer_anzeige(wert)
+        for feldname, wert in monatswerte.items()
+    }
+    hoechster_monatswert = max(anzeigewerte.values(), default=0)
+    heutiges_datum = date.today()
     monatskarten = [
         {
             "feldname": monatseintrag["feldname"],
             "monatsname": monatseintrag["anzeige"],
+            "jahr": monatseintrag["jahr"],
             "wert": monatswerte[monatseintrag["feldname"]],
+            "fortschritt_prozent": (
+                int((anzeigewerte[monatseintrag["feldname"]] / hoechster_monatswert) * 100)
+                if hoechster_monatswert > 0
+                else 0
+            ),
+            "ist_aktueller_monat": (
+                monatseintrag["jahr"] == heutiges_datum.year
+                and monatseintrag["monat_nummer"] == heutiges_datum.month
+            ),
         }
         for monatseintrag in planungsmonate
     ]
