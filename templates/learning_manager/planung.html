@@ -69,6 +69,7 @@
 
         <form method="post" class="planung-month-form">
             {% csrf_token %}
+            <input type="hidden" name="formular_typ" value="grobplanung">
             {% if ausgewaehltes_lernziel %}
                 <input type="hidden" name="lernziel_id" value="{{ ausgewaehltes_lernziel.id }}">
             {% endif %}
@@ -127,18 +128,28 @@
             <div class="card planung-subcard zwischenziel-card">
                 <h2>Neues Zwischenziel</h2>
 
-                <form method="get">
+                {% if zwischenziel_gespeichert %}
+                    <div class="alert alert-success" role="alert">
+                        Zwischenziel wurde gespeichert.
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="formular_typ" value="zwischenziel">
                     <input type="hidden" name="zwischenziel_lernziel_id" value="{% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.id }}{% endif %}">
 
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="{{ zwischenziel_form.beschreibung.id_for_label }}">Beschreibung</label>
                             {{ zwischenziel_form.beschreibung }}
+                            {{ zwischenziel_form.beschreibung.errors }}
                         </div>
 
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="{{ zwischenziel_form.zieldatum.id_for_label }}">Zieldatum</label>
                             {{ zwischenziel_form.zieldatum }}
+                            {{ zwischenziel_form.zieldatum.errors }}
                         </div>
 
                         <div class="col-12 col-md-6">
@@ -151,6 +162,7 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="{{ zwischenziel_form.geplante_stunden.id_for_label }}">Geplante Stunden</label>
                             {{ zwischenziel_form.geplante_stunden }}
+                            {{ zwischenziel_form.geplante_stunden.errors }}
                         </div>
                     </div>
 

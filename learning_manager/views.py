@@ -4,7 +4,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from .forms import LernzielForm, ZwischenzielForm
-from .models import Grobplanung, Lernziel
+from .models import Grobplanung, Lernziel, Zwischenziel
 
 
 PLANUNGSFELDER = ["jan", "feb", "maer", "apr", "mai", "jun"]
@@ -85,54 +85,76 @@ def planung(request):
     planungsmonate = ermittle_planungsmonate(None)
     planung_fehler = None
     monatswerte = {feldname: 0 for feldname in PLANUNGSFELDER}
+    zwischenziel_form = ZwischenzielForm()
 
     if request.method == "POST":
-        ausgewaehlte_id = request.POST.get("lernziel_id")
+        formular_typ = request.POST.get("formular_typ")
 
-        try:
-            ausgewaehltes_lernziel = Lernziel.objects.get(pk=int(ausgewaehlte_id))
-        except (Lernziel.DoesNotExist, TypeError, ValueError):
-            ausgewaehltes_lernziel = None
-            planung_fehler = "Bitte wähle ein gültiges Lernziel aus."
+        if formular_typ == "zwischenziel":
+            ausgewaehlte_id = request.POST.get("zwischenziel_lernziel_id") or request.POST.get("lernziel")
+            zwischenziel_form = ZwischenzielForm(request.POST)
 
-        if ausgewaehltes_lernziel:
-            planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
-            validierte_monatswerte = []
+            try:
+                ausgewaehltes_lernziel = Lernziel.objects.get(pk=int(ausgewaehlte_id))
+            except (Lernziel.DoesNotExist, TypeError, ValueError):
+                ausgewaehltes_lernziel = None
+                planung_fehler = "Bitte wähle ein gültiges Lernziel aus."
 
-            for monatseintrag in planungsmonate:
-                feldname = monatseintrag["feldname"]
-                roher_wert = request.POST.get(feldname, "")
-                if roher_wert == "":
-                    roher_wert = "0"
+            if ausgewaehltes_lernziel and zwischenziel_form.is_valid():
+                zwischenziel = zwischenziel_form.save(commit=False)
+                zwischenziel.lernziel = ausgewaehltes_lernziel
+                zwischenziel.kalenderwoche = zwischenziel.zieldatum.isocalendar().week
+                zwischenziel.save()
+                return redirect(
+                    f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_gespeichert=1"
+                )
+        else:
+            ausgewaehlte_id = request.POST.get("lernziel_id")
 
-                monatswerte[feldname] = roher_wert
+            try:
+                ausgewaehltes_lernziel = Lernziel.objects.get(pk=int(ausgewaehlte_id))
+            except (Lernziel.DoesNotExist, TypeError, ValueError):
+                ausgewaehltes_lernziel = None
+                planung_fehler = "Bitte wähle ein gültiges Lernziel aus."
 
-                try:
-                    stundenwert = int(roher_wert)
-                except (TypeError, ValueError):
-                    planung_fehler = "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein."
-                    continue
+            if ausgewaehltes_lernziel:
+                planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
+                validierte_monatswerte = []
 
-                if stundenwert < 0:
-                    planung_fehler = "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein."
-                    continue
+                for monatseintrag in planungsmonate:
+                    feldname = monatseintrag["feldname"]
+                    roher_wert = request.POST.get(feldname, "")
+                    if roher_wert == "":
+                        roher_wert = "0"
 
-                validierte_monatswerte.append((monatseintrag["speicherwert"], stundenwert))
+                    monatswerte[feldname] = roher_wert
 
-            if planung_fehler is None:
-                for speicherwert, stundenwert in validierte_monatswerte:
-                    Grobplanung.objects.update_or_create(
-                        lernziel=ausgewaehltes_lernziel,
-                        monat=speicherwert,
-                        defaults={"geplante_stunden": stundenwert},
-                    )
+                    try:
+                        stundenwert = int(roher_wert)
+                    except (TypeError, ValueError):
+                        planung_fehler = "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein."
+                        continue
 
-                return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&gespeichert=1")
+                    if stundenwert < 0:
+                        planung_fehler = "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein."
+                        continue
 
-        if ausgewaehltes_lernziel is None:
-            for feldname in PLANUNGSFELDER:
-                roher_wert = request.POST.get(feldname, "")
-                monatswerte[feldname] = roher_wert if roher_wert != "" else "0"
+                    validierte_monatswerte.append((monatseintrag["speicherwert"], stundenwert))
+
+                if planung_fehler is None:
+                    for speicherwert, stundenwert in validierte_monatswerte:
+                        Grobplanung.objects.update_or_create(
+                            lernziel=ausgewaehltes_lernziel,
+                            monat=speicherwert,
+                            defaults={"geplante_stunden": stundenwert},
+                        )
+
+                    return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&gespeichert=1")
+
+            if ausgewaehltes_lernziel is None:
+                for feldname in PLANUNGSFELDER:
+                    roher_wert = request.POST.get(feldname, "")
+                    monatswerte[feldname] = roher_wert if roher_wert != "" else "0"
 
     if lernziele_liste:
         if ausgewaehlte_id:
@@ -205,6 +227,7 @@ def planung(request):
             "ausgewaehltes_lernziel": ausgewaehltes_lernziel,
             "monatskarten": monatskarten,
             "grobplanung_gespeichert": request.GET.get("gespeichert") == "1",
+            "zwischenziel_gespeichert": request.GET.get("zwischenziel_gespeichert") == "1",
             "verplante_stunden": verplante_stunden,
             "workload": workload,
             "planungsstatus": planungsstatus,
