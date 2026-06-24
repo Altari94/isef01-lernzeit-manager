@@ -6,6 +6,15 @@ from django.urls import reverse
 from .models import Grobplanung, Lernziel, Zwischenziel
 
 
+def detailplanung_beschreibungen_aus_context(response):
+    beschreibungen = []
+    for karte in response.context["detailplanung_karten"]:
+        beschreibungen.extend(
+            zwischenziel.beschreibung for zwischenziel in karte["zwischenziele"]
+        )
+    return beschreibungen
+
+
 class UC01RegressionTests(TestCase):
     def test_lernziele_page_loads_successfully(self):
         response = self.client.get(reverse("lernziele"))
@@ -394,6 +403,126 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Kapitel 7 lesen")
         self.assertNotContains(response, "ER-Modell wiederholen")
+
+    def test_zwischenziel_von_lernziel_a_ist_bei_lernziel_a_sichtbar(self):
+        lernziel_a = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel_a,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel_a.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Kapitel 7 lesen")
+
+    def test_zwischenziel_von_lernziel_b_ist_bei_lernziel_a_nicht_sichtbar(self):
+        lernziel_a = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        lernziel_b = Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel_b,
+            beschreibung="ER-Modell wiederholen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=3,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel_a.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "ER-Modell wiederholen")
+
+    def test_nach_wechsel_auf_lernziel_b_wird_dessen_zwischenziel_sichtbar(self):
+        lernziel_a = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        lernziel_b = Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel_a,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel_b,
+            beschreibung="ER-Modell wiederholen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=3,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel_b.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "ER-Modell wiederholen")
+        self.assertEqual(
+            detailplanung_beschreibungen_aus_context(response),
+            ["ER-Modell wiederholen"],
+        )
+
+    def test_nach_reload_bleibt_detailplanung_dem_gewaehlten_lernziel_zugeordnet(self):
+        lernziel_a = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        lernziel_b = Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel_a,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel_b,
+            beschreibung="ER-Modell wiederholen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=3,
+            kalenderwoche=0,
+        )
+
+        erster_response = self.client.get(reverse("planung"), {"lernziel": lernziel_b.id})
+        zweiter_response = self.client.get(reverse("planung"), {"lernziel": lernziel_b.id})
+
+        self.assertEqual(erster_response.status_code, 200)
+        self.assertEqual(zweiter_response.status_code, 200)
+        self.assertContains(zweiter_response, "ER-Modell wiederholen")
+        self.assertEqual(
+            detailplanung_beschreibungen_aus_context(zweiter_response),
+            ["ER-Modell wiederholen"],
+        )
 
     def test_success_message_is_shown_after_saving_grobplanung(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
