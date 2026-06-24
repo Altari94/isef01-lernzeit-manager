@@ -1233,16 +1233,30 @@ class LernzeitSessionModelRegressionTests(TestCase):
 class AP02StoppuhrWidgetRegressionTests(TestCase):
     def assert_stoppuhr_widget_rendered(self, response):
         self.assertContains(response, 'aria-label="Lernzeit-Stoppuhr"', html=False)
+        self.assertContains(response, 'id="stoppuhr-widget"', html=False)
+        self.assertContains(response, 'data-status="bereit"', html=False)
         self.assertContains(response, 'id="stoppuhr-lernziel-auswahl"', html=False)
         self.assertContains(response, "Lernziel auswählen")
         self.assertContains(response, 'id="stoppuhr-zeit"', html=False)
         self.assertContains(response, "00:00:00")
+        self.assertContains(response, 'id="stoppuhr-status"', html=False)
+        self.assertContains(response, ">bereit<", html=False)
         self.assertContains(response, 'id="stoppuhr-start"', html=False)
         self.assertContains(response, 'id="stoppuhr-start" class="stoppuhr-button" disabled', html=False)
         self.assertContains(response, ">Start<", html=False)
         self.assertContains(response, 'id="stoppuhr-pause"', html=False)
+        self.assertContains(
+            response,
+            'id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary" disabled',
+            html=False,
+        )
         self.assertContains(response, ">Pause<", html=False)
         self.assertContains(response, 'id="stoppuhr-stopp"', html=False)
+        self.assertContains(
+            response,
+            'id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary" disabled',
+            html=False,
+        )
         self.assertContains(response, ">Stopp<", html=False)
         self.assertContains(response, 'id="stoppuhr-hinweis"', html=False)
         self.assertContains(response, "Bitte zuerst ein Lernziel auswählen.")
@@ -1274,6 +1288,15 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
 
         self.assertContains(response, '<option value="" selected>Lernziel auswählen</option>', html=False)
         self.assertContains(response, '<option value="" disabled>Keine Lernziele vorhanden</option>', html=False)
+
+    def test_stoppuhr_javascript_is_loaded(self):
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(
+            response,
+            """<script src="/static/learning_manager/js/stoppuhr-widget.js" defer></script>""",
+            html=False,
+        )
 
 
 class AP04MonatsfelderRegressionTests(TestCase):

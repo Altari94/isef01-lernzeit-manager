@@ -83,6 +83,18 @@ body {
     white-space: nowrap;
 }
 
+.stoppuhr-statusblock {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.stoppuhr-status {
+    font-size: 13px;
+    color: #ffffff;
+    text-transform: lowercase;
+}
+
 .stoppuhr-actions {
     display: flex;
     gap: 8px;

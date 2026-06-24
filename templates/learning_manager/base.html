@@ -18,7 +18,7 @@
             <a href="#">Auswertung</a>
         </nav>
 
-        <section class="stoppuhr-widget" aria-label="Lernzeit-Stoppuhr">
+        <section id="stoppuhr-widget" class="stoppuhr-widget" aria-label="Lernzeit-Stoppuhr" data-status="bereit">
             <div class="stoppuhr-meta">
                 <span class="stoppuhr-label">Lernziel</span>
                 <label class="visually-hidden" for="stoppuhr-lernziel-auswahl">Lernziel auswählen</label>
@@ -32,12 +32,18 @@
                 </select>
             </div>
             <div id="stoppuhr-zeit" class="stoppuhr-zeit">00:00:00</div>
+            <div class="stoppuhr-statusblock">
+                <span class="stoppuhr-label">Status</span>
+                <span id="stoppuhr-status" class="stoppuhr-status">bereit</span>
+            </div>
             <div class="stoppuhr-actions" aria-label="Stoppuhr-Steuerung">
                 <button type="button" id="stoppuhr-start" class="stoppuhr-button" disabled>Start</button>
-                <button type="button" id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary">Pause</button>
-                <button type="button" id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary">Stopp</button>
+                <button type="button" id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary" disabled>Pause</button>
+                <button type="button" id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary" disabled>Stopp</button>
             </div>
-            <p id="stoppuhr-hinweis" class="stoppuhr-hinweis">Bitte zuerst ein Lernziel auswählen.</p>
+            <p id="stoppuhr-hinweis" class="stoppuhr-hinweis" role="status" aria-live="polite">
+                Bitte zuerst ein Lernziel auswählen.
+            </p>
         </section>
     </header>
 
@@ -46,5 +52,6 @@
         {% endblock %}
     </main>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'learning_manager/js/stoppuhr-widget.js' %}" defer></script>
 </body>
 </html>
