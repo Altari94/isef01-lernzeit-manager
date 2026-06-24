@@ -183,6 +183,23 @@ class UC01RegressionTests(TestCase):
 
         self.assertContains(response, "Lernzielstatus wurde gespeichert.")
 
+    def test_ungueltiger_lernzielstatus_wird_abgewiesen_und_bestehender_status_bleibt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.post(reverse("lernziele"), data={
+            "formular_typ": "status",
+            "lernziel_id": lernziel.id,
+            "status": "ungueltig",
+        })
+
+        self.assertRedirects(response, reverse("lernziele"))
+        lernziel.refresh_from_db()
+        self.assertEqual(lernziel.status, Lernziel.STATUS_ERREICHT)
+
 
 class UC02PlanungRegressionTests(TestCase):
     def test_planung_page_loads_successfully(self):
@@ -1029,6 +1046,32 @@ class UC02PlanungRegressionTests(TestCase):
         zwischenziel.refresh_from_db()
         self.assertEqual(zwischenziel.lernziel, urspruengliches_lernziel)
         self.assertNotEqual(zwischenziel.lernziel, anderes_lernziel)
+
+    def test_ungueltiger_zwischenzielstatus_wird_abgewiesen_und_bestehender_status_bleibt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+            status=Zwischenziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": "ungueltig",
+        })
+
+        self.assertRedirects(response, f"{reverse('planung')}?lernziel={lernziel.id}")
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_ERREICHT)
 
     def test_mehrere_zwischenziele_in_derselben_kw_werden_angezeigt(self):
         lernziel = Lernziel.objects.create(

@@ -138,6 +138,8 @@ def lernziele(request):
                         {"status_gespeichert": "1"},
                     )
                 )
+
+            return redirect("lernziele")
         else:
             form = LernzielForm(request.POST)
 
@@ -272,6 +274,8 @@ def planung(request):
                     return redirect(
                         f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_status_gespeichert=1"
                     )
+
+                return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}")
         elif formular_typ == "zwischenziel_bearbeiten":
             ausgewaehlte_id = request.POST.get("zwischenziel_lernziel_id") or request.POST.get("lernziel")
             zwischenziel_id = request.POST.get("zwischenziel_id")
