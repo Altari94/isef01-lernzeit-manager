@@ -374,6 +374,7 @@ textarea {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+    flex-wrap: wrap;
 }
 
 .goal-item strong {
@@ -421,6 +422,40 @@ textarea {
     font-weight: 500;
     line-height: 1;
     border: 1px solid transparent;
+}
+
+.goal-status-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.goal-status-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin: 0;
+}
+
+.goal-status-select {
+    min-width: 180px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: #fffaf0;
+}
+
+.goal-status-save {
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 16px;
+    background: #1e4f91;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
 }
 
 .form-error {

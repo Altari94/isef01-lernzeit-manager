@@ -116,14 +116,34 @@ def lernziele(request):
     Verarbeitet neue Lernziele und stellt gespeicherte Lernziele
     für die Lernzielübersicht bereit.
     """
-    if request.method == "POST":
-        form = LernzielForm(request.POST)
+    form = LernzielForm()
 
-        if form.is_valid():
-            form.save()
-            return redirect("lernziele")
-    else:
-        form = LernzielForm()
+    if request.method == "POST":
+        if request.POST.get("formular_typ") == "status":
+            try:
+                lernziel = Lernziel.objects.get(pk=int(request.POST.get("lernziel_id")))
+            except (Lernziel.DoesNotExist, TypeError, ValueError):
+                return redirect("lernziele")
+
+            neuer_status = request.POST.get("status")
+            erlaubte_statuswerte = {status for status, _ in Lernziel.STATUS_CHOICES}
+
+            if neuer_status in erlaubte_statuswerte:
+                lernziel.status = neuer_status
+                lernziel.save(update_fields=["status"])
+
+                return redirect(
+                    _redirect_mit_query_parametern(
+                        reverse("lernziele"),
+                        {"status_gespeichert": "1"},
+                    )
+                )
+        else:
+            form = LernzielForm(request.POST)
+
+            if form.is_valid():
+                form.save()
+                return redirect("lernziele")
 
     lernziele_liste = Lernziel.objects.order_by("-erstellt_am")
 
@@ -133,6 +153,7 @@ def lernziele(request):
         {
             "form": form,
             "lernziele": lernziele_liste,
+            "status_gespeichert": request.GET.get("status_gespeichert") == "1",
         },
     )
 

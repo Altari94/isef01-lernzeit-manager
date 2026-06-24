@@ -100,6 +100,89 @@ class UC01RegressionTests(TestCase):
             self.assertContains(response, f'status-{status}', html=False)
             self.assertContains(response, label)
 
+    def test_statusformular_enthaelt_aktuellen_status_vorausgewaehlt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(response, f'name="lernziel_id" value="{lernziel.id}"', html=False)
+        self.assertContains(
+            response,
+            f'<option value="{Lernziel.STATUS_IN_BEARBEITUNG}" selected>In Bearbeitung</option>',
+            html=False,
+        )
+
+    def test_status_kann_von_offen_auf_in_bearbeitung_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("lernziele"), data={
+            "formular_typ": "status",
+            "lernziel_id": lernziel.id,
+            "status": Lernziel.STATUS_IN_BEARBEITUNG,
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?status_gespeichert=1")
+        lernziel.refresh_from_db()
+        self.assertEqual(lernziel.status, Lernziel.STATUS_IN_BEARBEITUNG)
+
+    def test_status_kann_auf_erreicht_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        self.client.post(reverse("lernziele"), data={
+            "formular_typ": "status",
+            "lernziel_id": lernziel.id,
+            "status": Lernziel.STATUS_ERREICHT,
+        })
+
+        lernziel.refresh_from_db()
+        self.assertEqual(lernziel.status, Lernziel.STATUS_ERREICHT)
+
+    def test_status_kann_auf_abgeschlossen_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        self.client.post(reverse("lernziele"), data={
+            "formular_typ": "status",
+            "lernziel_id": lernziel.id,
+            "status": Lernziel.STATUS_ABGESCHLOSSEN,
+        })
+
+        lernziel.refresh_from_db()
+        self.assertEqual(lernziel.status, Lernziel.STATUS_ABGESCHLOSSEN)
+
+    def test_status_bleibt_nach_reload_erhalten_und_badge_wird_aktualisiert(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(response, 'data-status="erreicht"', html=False)
+        self.assertContains(response, 'class="status-badge status-erreicht"', html=False)
+        self.assertContains(
+            response,
+            f'<option value="{Lernziel.STATUS_ERREICHT}" selected>Erreicht</option>',
+            html=False,
+        )
+
+    def test_erfolgsmeldung_erscheint_nach_statusaenderung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        self.client.post(reverse("lernziele"), data={
+            "formular_typ": "status",
+            "lernziel_id": lernziel.id,
+            "status": Lernziel.STATUS_IN_BEARBEITUNG,
+        })
+
+        response = self.client.get(reverse("lernziele"), {"status_gespeichert": "1"})
+
+        self.assertContains(response, "Lernzielstatus wurde gespeichert.")
+
 
 class UC02PlanungRegressionTests(TestCase):
     def test_planung_page_loads_successfully(self):

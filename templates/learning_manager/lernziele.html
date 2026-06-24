@@ -57,6 +57,12 @@
     <div class="card lernziele-card">
         <h2>Bestehende Lernziele</h2>
 
+        {% if status_gespeichert %}
+            <div class="alert alert-success global-inline-alert" role="alert" data-alert-kind="success">
+                Lernzielstatus wurde gespeichert.
+            </div>
+        {% endif %}
+
         {% if lernziele %}
             <div class="goal-list">
                 {% for lernziel in lernziele %}
@@ -66,9 +72,28 @@
                         <div class="goal-content">
                             <div class="goal-headline">
                                 <strong>{{ lernziel.modulname }}</strong>
-                                <span class="status-badge status-{{ lernziel.status }}" data-status="{{ lernziel.status }}">
-                                    {{ lernziel.get_status_display }}
-                                </span>
+                                <div class="goal-status-group">
+                                    <span class="status-badge status-{{ lernziel.status }}" data-status="{{ lernziel.status }}">
+                                        {{ lernziel.get_status_display }}
+                                    </span>
+
+                                    <form method="post" class="goal-status-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="formular_typ" value="status">
+                                        <input type="hidden" name="lernziel_id" value="{{ lernziel.id }}">
+                                        <label class="visually-hidden" for="lernziel-status-{{ lernziel.id }}">Status für {{ lernziel.modulname }}</label>
+                                        <select
+                                            id="lernziel-status-{{ lernziel.id }}"
+                                            name="status"
+                                            class="goal-status-select"
+                                        >
+                                            {% for statuswert, statuslabel in lernziel.STATUS_CHOICES %}
+                                                <option value="{{ statuswert }}"{% if lernziel.status == statuswert %} selected{% endif %}>{{ statuslabel }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="goal-status-save">Status speichern</button>
+                                    </form>
+                                </div>
                             </div>
 
                             <p class="goal-meta">
