@@ -49,7 +49,7 @@ def stundenwert_fuer_anzeige(wert):
     return max(stundenwert, 0)
 
 
-def ermittle_detailplanung(lernziel, formular_by_zwischenziel_id=None):
+def ermittle_detailplanung(lernziel):
     startdatum = lernziel.planungsbeginn if lernziel and lernziel.planungsbeginn else date.today()
     erster_monatstag = date(startdatum.year, startdatum.month, 1)
     letzter_tag = monthrange(erster_monatstag.year, erster_monatstag.month)[1]
@@ -63,7 +63,6 @@ def ermittle_detailplanung(lernziel, formular_by_zwischenziel_id=None):
             kalenderwochen.append(kalenderwoche)
 
     gruppierte_zwischenziele = defaultdict(list)
-    formular_by_zwischenziel_id = formular_by_zwischenziel_id or {}
     if lernziel:
         zwischenziele = Zwischenziel.objects.filter(
             lernziel=lernziel,
@@ -72,15 +71,7 @@ def ermittle_detailplanung(lernziel, formular_by_zwischenziel_id=None):
         ).order_by("kalenderwoche", "zieldatum", "erstellt_am")
 
         for zwischenziel in zwischenziele:
-            gruppierte_zwischenziele[zwischenziel.kalenderwoche].append(
-                {
-                    "zwischenziel": zwischenziel,
-                    "form": formular_by_zwischenziel_id.get(
-                        zwischenziel.id,
-                        ZwischenzielForm(instance=zwischenziel, prefix=f"edit_{zwischenziel.id}"),
-                    ),
-                }
-            )
+            gruppierte_zwischenziele[zwischenziel.kalenderwoche].append(zwischenziel)
 
     return {
         "monatstitel": f"{MONATSNAMEN[erster_monatstag.month - 1]} {erster_monatstag.year}",
@@ -133,7 +124,8 @@ def planung(request):
     planung_fehler = None
     monatswerte = {feldname: 0 for feldname in PLANUNGSFELDER}
     zwischenziel_form = ZwischenzielForm()
-    zwischenziel_formulare = {}
+    bearbeitungsmodus = False
+    zwischenziel_im_bearbeitungsmodus = None
     detailplanung = ermittle_detailplanung(None)
 
     if request.method == "POST":
@@ -177,12 +169,13 @@ def planung(request):
                     planung_fehler = "Bitte wähle ein gültiges Zwischenziel aus."
 
             if bestehendes_zwischenziel:
+                bearbeitungsmodus = True
+                zwischenziel_im_bearbeitungsmodus = bestehendes_zwischenziel
                 bearbeitungsformular = ZwischenzielForm(
                     request.POST,
                     instance=bestehendes_zwischenziel,
-                    prefix=f"edit_{bestehendes_zwischenziel.id}",
                 )
-                zwischenziel_formulare[bestehendes_zwischenziel.id] = bearbeitungsformular
+                zwischenziel_form = bearbeitungsformular
 
                 if bearbeitungsformular.is_valid():
                     aktualisiertes_zwischenziel = bearbeitungsformular.save(commit=False)
@@ -251,6 +244,20 @@ def planung(request):
         else:
             ausgewaehltes_lernziel = lernziele_liste[0]
 
+    if request.method == "GET" and ausgewaehltes_lernziel:
+        zwischenziel_id_zum_bearbeiten = request.GET.get("bearbeiten")
+        if zwischenziel_id_zum_bearbeiten:
+            try:
+                zwischenziel_im_bearbeitungsmodus = Zwischenziel.objects.get(
+                    pk=int(zwischenziel_id_zum_bearbeiten),
+                    lernziel=ausgewaehltes_lernziel,
+                )
+            except (Zwischenziel.DoesNotExist, TypeError, ValueError):
+                zwischenziel_im_bearbeitungsmodus = None
+            else:
+                bearbeitungsmodus = True
+                zwischenziel_form = ZwischenzielForm(instance=zwischenziel_im_bearbeitungsmodus)
+
     monatskarten = []
     if ausgewaehltes_lernziel and planung_fehler is None:
         planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
@@ -276,7 +283,7 @@ def planung(request):
         planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
         workload = ausgewaehltes_lernziel.workload
 
-    detailplanung = ermittle_detailplanung(ausgewaehltes_lernziel, zwischenziel_formulare)
+    detailplanung = ermittle_detailplanung(ausgewaehltes_lernziel)
 
     anzeigewerte = {
         feldname: stundenwert_fuer_anzeige(wert)
@@ -302,7 +309,10 @@ def planung(request):
         }
         for monatseintrag in planungsmonate
     ]
-    if request.method != "POST" or request.POST.get("formular_typ") != "zwischenziel":
+    if (
+        not bearbeitungsmodus
+        and (request.method != "POST" or request.POST.get("formular_typ") != "zwischenziel")
+    ):
         zwischenziel_form = ZwischenzielForm()
 
     return render(
@@ -320,6 +330,8 @@ def planung(request):
             "planungsstatus": planungsstatus,
             "planung_fehler": planung_fehler,
             "zwischenziel_form": zwischenziel_form,
+            "bearbeitungsmodus": bearbeitungsmodus,
+            "zwischenziel_im_bearbeitungsmodus": zwischenziel_im_bearbeitungsmodus,
             "detailplanung_monatstitel": detailplanung["monatstitel"],
             "detailplanung_karten": detailplanung["karten"],
         },

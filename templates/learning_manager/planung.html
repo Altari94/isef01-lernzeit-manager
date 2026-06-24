@@ -110,30 +110,13 @@
                         <div class="detail-card{% if not karte.zwischenziele %} detail-card-placeholder{% endif %}">
                             <span class="detail-card-week">KW {{ karte.kalenderwoche }}</span>
                             {% if karte.zwischenziele %}
-                                {% for eintrag in karte.zwischenziele %}
-                                    <form method="post" class="mb-3">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="formular_typ" value="zwischenziel_bearbeiten">
-                                        <input type="hidden" name="zwischenziel_lernziel_id" value="{{ ausgewaehltes_lernziel.id }}">
-                                        <input type="hidden" name="zwischenziel_id" value="{{ eintrag.zwischenziel.id }}">
-
-                                        <strong>{{ eintrag.form.beschreibung.value }}</strong>
-                                        <p>{{ eintrag.form.geplante_stunden.value }} h geplant</p>
-
-                                        <div class="mb-2">
-                                            {{ eintrag.form.beschreibung }}
-                                            {{ eintrag.form.beschreibung.errors }}
-                                        </div>
-                                        <div class="mb-2">
-                                            {{ eintrag.form.zieldatum }}
-                                            {{ eintrag.form.zieldatum.errors }}
-                                        </div>
-                                        <div class="mb-2">
-                                            {{ eintrag.form.geplante_stunden }}
-                                            {{ eintrag.form.geplante_stunden.errors }}
-                                        </div>
-                                        <button type="submit" class="save-goal-button">Änderungen speichern</button>
-                                    </form>
+                                {% for zwischenziel in karte.zwischenziele %}
+                                    <strong>{{ zwischenziel.beschreibung }}</strong>
+                                    <p>{{ zwischenziel.geplante_stunden }} h geplant</p>
+                                    <p>{{ zwischenziel.zieldatum|date:"d.m.Y" }}</p>
+                                    <p>
+                                        <a href="?lernziel={{ ausgewaehltes_lernziel.id }}&bearbeiten={{ zwischenziel.id }}">Bearbeiten</a>
+                                    </p>
                                 {% endfor %}
                             {% else %}
                                 <strong>+ Ziel hinzufügen</strong>
@@ -147,7 +130,7 @@
 
         <div class="col-12 col-xl-6">
             <div class="card planung-subcard zwischenziel-card">
-                <h2>Neues Zwischenziel</h2>
+                <h2>{% if bearbeitungsmodus %}Zwischenziel bearbeiten{% else %}Neues Zwischenziel{% endif %}</h2>
 
                 {% if zwischenziel_gespeichert %}
                     <div class="alert alert-success" role="alert">
@@ -157,8 +140,11 @@
 
                 <form method="post">
                     {% csrf_token %}
-                    <input type="hidden" name="formular_typ" value="zwischenziel">
+                    <input type="hidden" name="formular_typ" value="{% if bearbeitungsmodus %}zwischenziel_bearbeiten{% else %}zwischenziel{% endif %}">
                     <input type="hidden" name="zwischenziel_lernziel_id" value="{% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.id }}{% endif %}">
+                    {% if bearbeitungsmodus and zwischenziel_im_bearbeitungsmodus %}
+                        <input type="hidden" name="zwischenziel_id" value="{{ zwischenziel_im_bearbeitungsmodus.id }}">
+                    {% endif %}
 
                     {{ zwischenziel_form.non_field_errors }}
 
@@ -190,7 +176,9 @@
                     </div>
 
                     <div class="actions">
-                        <button type="submit" class="save-goal-button">+ Zwischenziel speichern</button>
+                        <button type="submit" class="save-goal-button">
+                            {% if bearbeitungsmodus %}Änderungen speichern{% else %}+ Zwischenziel speichern{% endif %}
+                        </button>
                     </div>
                 </form>
             </div>
