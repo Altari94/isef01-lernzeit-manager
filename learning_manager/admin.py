@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Grobplanung, Lernziel, Zwischenziel
+from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 
 @admin.register(Lernziel)
@@ -38,4 +38,15 @@ class ZwischenzielAdmin(admin.ModelAdmin):
         "geplante_stunden",
         "erstellt_am",
         "aktualisiert_am",
+    )
+
+
+@admin.register(LernzeitSession)
+class LernzeitSessionAdmin(admin.ModelAdmin):
+    list_display = (
+        "lernziel",
+        "startzeit",
+        "endzeit",
+        "dauer_sekunden",
+        "erstellt_am",
     )

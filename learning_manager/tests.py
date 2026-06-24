@@ -1,9 +1,9 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Grobplanung, Lernziel, Zwischenziel
+from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 
 def detailplanung_beschreibungen_aus_context(response):
@@ -1187,6 +1187,47 @@ class ZwischenzielModelRegressionTests(TestCase):
         )
 
         self.assertEqual(zwischenziel.kalenderwoche, zieldatum.isocalendar().week)
+
+
+class LernzeitSessionModelRegressionTests(TestCase):
+    def test_lernzeit_session_can_be_assigned_to_a_lernziel(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        lernzeit_session = LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 45, tzinfo=timezone.utc),
+            dauer_sekunden=2700,
+        )
+
+        self.assertEqual(lernzeit_session.lernziel, lernziel)
+
+    def test_startzeit_endzeit_and_dauer_sekunden_are_saved(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        startzeit = datetime(2026, 6, 24, 9, 15, tzinfo=timezone.utc)
+        endzeit = datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc)
+
+        lernzeit_session = LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=2700,
+        )
+
+        self.assertEqual(lernzeit_session.startzeit, startzeit)
+        self.assertEqual(lernzeit_session.endzeit, endzeit)
+        self.assertEqual(lernzeit_session.dauer_sekunden, 2700)
+
+    def test_str_contains_modulname_and_dauer(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        lernzeit_session = LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 8, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 8, 30, tzinfo=timezone.utc),
+            dauer_sekunden=1800,
+        )
+
+        self.assertIn("Softwaretechnik", str(lernzeit_session))
+        self.assertIn("1800", str(lernzeit_session))
 
 
 class AP04MonatsfelderRegressionTests(TestCase):

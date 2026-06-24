@@ -146,3 +146,22 @@ class Zwischenziel(models.Model):
             f"{self.lernziel.modulname} - {self.beschreibung} "
             f"(KW {self.kalenderwoche}, {self.geplante_stunden} h)"
         )
+
+
+class LernzeitSession(models.Model):
+    lernziel = models.ForeignKey(
+        Lernziel,
+        on_delete=models.CASCADE,
+        related_name="lernzeit_sessions",
+    )
+    startzeit = models.DateTimeField()
+    endzeit = models.DateTimeField()
+    dauer_sekunden = models.PositiveIntegerField()
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Lernzeit-Session"
+        verbose_name_plural = "Lernzeit-Sessions"
+
+    def __str__(self):
+        return f"{self.lernziel.modulname} - {self.dauer_sekunden} Sek."
