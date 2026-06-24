@@ -69,6 +69,37 @@ class UC01RegressionTests(TestCase):
         self.assertEqual(Lernziel.objects.count(), 0)
         self.assertContains(response, "Der Workload muss größer als 0 sein.")
 
+    def test_standardstatus_offen_wird_in_lernzieluebersicht_angezeigt(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(response, 'class="status-badge status-offen"', html=False)
+        self.assertContains(response, 'data-status="offen"', html=False)
+        self.assertContains(response, "Offen")
+
+    def test_alle_definierten_statuswerte_werden_korrekt_dargestellt(self):
+        statuswerte = [
+            (Lernziel.STATUS_OFFEN, "Offen"),
+            (Lernziel.STATUS_IN_BEARBEITUNG, "In Bearbeitung"),
+            (Lernziel.STATUS_ERREICHT, "Erreicht"),
+            (Lernziel.STATUS_ABGESCHLOSSEN, "Abgeschlossen"),
+        ]
+
+        for index, (status, _) in enumerate(statuswerte, start=1):
+            Lernziel.objects.create(
+                modulname=f"Modul {index}",
+                workload=120,
+                status=status,
+            )
+
+        response = self.client.get(reverse("lernziele"))
+
+        for status, label in statuswerte:
+            self.assertContains(response, f'data-status="{status}"', html=False)
+            self.assertContains(response, f'status-{status}', html=False)
+            self.assertContains(response, label)
+
 
 class UC02PlanungRegressionTests(TestCase):
     def test_planung_page_loads_successfully(self):

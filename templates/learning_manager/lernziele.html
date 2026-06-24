@@ -66,11 +66,9 @@
                         <div class="goal-content">
                             <div class="goal-headline">
                                 <strong>{{ lernziel.modulname }}</strong>
-                                {% if lernziel.vollstaendig %}
-                                    <span class="status-badge status-complete">Vollständig</span>
-                                {% else %}
-                                    <span class="status-badge status-incomplete">Unvollständig</span>
-                                {% endif %}
+                                <span class="status-badge status-{{ lernziel.status }}" data-status="{{ lernziel.status }}">
+                                    {{ lernziel.get_status_display }}
+                                </span>
                             </div>
 
                             <p class="goal-meta">

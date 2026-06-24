@@ -414,14 +414,13 @@ textarea {
 }
 
 .status-badge {
-    background: #fcedbb;
-    color: #8a6a00;
     border-radius: 999px;
     padding: 6px 14px;
     font-size: 12px;
     white-space: nowrap;
     font-weight: 500;
     line-height: 1;
+    border: 1px solid transparent;
 }
 
 .form-error {
@@ -430,14 +429,28 @@ textarea {
     font-size: 12px;
 }
 
-.status-complete {
-    background: #d5f2df;
-    color: #2f8f54;
+.status-offen {
+    background: #edf1f7;
+    color: #566074;
+    border-color: #d8dee9;
 }
 
-.status-incomplete {
-    background: #fcedbb;
-    color: #8a6a00;
+.status-in_bearbeitung {
+    background: #dcecff;
+    color: #1f5fbf;
+    border-color: #b7d4ff;
+}
+
+.status-erreicht {
+    background: #dff5e6;
+    color: #257a43;
+    border-color: #b8e3c6;
+}
+
+.status-abgeschlossen {
+    background: #cfe9d7;
+    color: #14532d;
+    border-color: #a6d3b4;
 }
 
 .planung-layout {
