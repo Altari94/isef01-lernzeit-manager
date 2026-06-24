@@ -81,6 +81,12 @@
         </div>
     {% endif %}
 
+    {% if request.GET.lernzeit_fehler %}
+        <div class="global-error-banner" role="alert">
+            Lernzeit konnte nicht gespeichert werden.
+        </div>
+    {% endif %}
+
     <main class="page">
         {% block content %}
         {% endblock %}

@@ -1397,6 +1397,89 @@ class AP06LernzeitSpeichernRegressionTests(TestCase):
         self.assertContains(response, "Softwaretechnik")
         self.assertContains(response, "00:30:00")
 
+    def test_fehlende_lernziel_id_wird_abgewiesen(self):
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "dauer_sekunden": 1800,
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T10:30:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?lernzeit_fehler=1")
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+
+    def test_ungueltige_lernziel_id_wird_abgewiesen(self):
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": 9999,
+            "dauer_sekunden": 1800,
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T10:30:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?lernzeit_fehler=1")
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+
+    def test_fehlende_dauer_sekunden_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T10:30:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?lernzeit_fehler=1")
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+
+    def test_dauer_sekunden_null_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": 0,
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T10:00:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?lernzeit_fehler=1")
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+
+    def test_negative_dauer_sekunden_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": -60,
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T09:59:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?lernzeit_fehler=1")
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+
+    def test_nicht_numerische_dauer_sekunden_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("lernzeit_speichern"), data={
+            "lernziel_id": lernziel.id,
+            "dauer_sekunden": "abc",
+            "startzeit": "2026-06-24T10:00:00Z",
+            "endzeit": "2026-06-24T10:30:00Z",
+            "next": reverse("lernziele"),
+        })
+
+        self.assertRedirects(response, f"{reverse('lernziele')}?lernzeit_fehler=1")
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+
+    def test_fehlermeldung_wird_nach_redirect_angezeigt(self):
+        response = self.client.get(reverse("lernziele"), {"lernzeit_fehler": "1"})
+
+        self.assertContains(response, "Lernzeit konnte nicht gespeichert werden.")
+
 
 class AP04MonatsfelderRegressionTests(TestCase):
     def test_planung_page_contains_all_six_month_input_fields(self):

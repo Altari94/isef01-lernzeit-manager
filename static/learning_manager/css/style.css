@@ -148,6 +148,16 @@ body {
     color: #27603b;
 }
 
+.global-error-banner {
+    margin: 20px auto 0;
+    max-width: 1760px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: #fbe4e2;
+    color: #8f1d18;
+    width: calc(100% - 12vw);
+}
+
 .page {
     padding: 88px 6vw 72px;
     max-width: 1760px;

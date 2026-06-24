@@ -1,6 +1,7 @@
 from calendar import monthrange
 from collections import defaultdict
 from datetime import date
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
@@ -26,6 +27,14 @@ def _sicheres_redirect_ziel(request, ziel):
         return ziel
 
     return reverse("lernziele")
+
+
+def _redirect_mit_query_parametern(redirect_ziel, parameter):
+    teile = urlsplit(redirect_ziel)
+    query_parameter = dict(parse_qsl(teile.query, keep_blank_values=True))
+    query_parameter.update(parameter)
+    neue_query = urlencode(query_parameter)
+    return urlunsplit((teile.scheme, teile.netloc, teile.path, neue_query, teile.fragment))
 
 
 def ermittle_planungsmonate(lernziel):
@@ -133,21 +142,25 @@ def lernzeit_speichern(request):
         return redirect("lernziele")
 
     redirect_ziel = _sicheres_redirect_ziel(request, request.POST.get("next"))
+    fehler_redirect = _redirect_mit_query_parametern(
+        redirect_ziel,
+        {"lernzeit_fehler": "1"},
+    )
 
     try:
         lernziel = Lernziel.objects.get(pk=int(request.POST.get("lernziel_id")))
         dauer_sekunden = int(request.POST.get("dauer_sekunden"))
     except (Lernziel.DoesNotExist, TypeError, ValueError):
-        return redirect(redirect_ziel)
+        return redirect(fehler_redirect)
 
     if dauer_sekunden <= 0:
-        return redirect(redirect_ziel)
+        return redirect(fehler_redirect)
 
     startzeit = parse_datetime(request.POST.get("startzeit", ""))
     endzeit = parse_datetime(request.POST.get("endzeit", ""))
 
     if startzeit is None or endzeit is None:
-        return redirect(redirect_ziel)
+        return redirect(fehler_redirect)
 
     if timezone.is_naive(startzeit):
         startzeit = timezone.make_aware(startzeit, timezone.get_current_timezone())
@@ -162,9 +175,14 @@ def lernzeit_speichern(request):
         dauer_sekunden=dauer_sekunden,
     )
 
-    trennzeichen = "&" if "?" in redirect_ziel else "?"
     return HttpResponseRedirect(
-        f"{redirect_ziel}{trennzeichen}lernzeit_gespeichert=1&lernzeit_session={session.id}"
+        _redirect_mit_query_parametern(
+            redirect_ziel,
+            {
+                "lernzeit_gespeichert": "1",
+                "lernzeit_session": str(session.id),
+            },
+        )
     )
 
 
