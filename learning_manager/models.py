@@ -73,6 +73,10 @@ class Lernziel(models.Model):
         auto_now_add=True,
     )
 
+    class Meta:
+        verbose_name = "Lernziel"
+        verbose_name_plural = "Lernziele"
+
     def save(self, *args, **kwargs):
         """
         AK.01.2:
@@ -96,3 +100,21 @@ class Lernziel(models.Model):
     def __str__(self):
         return self.modulname
 
+
+class Grobplanung(models.Model):
+    lernziel = models.ForeignKey(
+        Lernziel,
+        on_delete=models.CASCADE,
+        related_name="grobplanungen",
+    )
+    monat = models.CharField(max_length=20)
+    geplante_stunden = models.PositiveIntegerField()
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    aktualisiert_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Grobplanung"
+        verbose_name_plural = "Grobplanungen"
+
+    def __str__(self):
+        return f"{self.lernziel.modulname} - {self.monat} ({self.geplante_stunden} h)"

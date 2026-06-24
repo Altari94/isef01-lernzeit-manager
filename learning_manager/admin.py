@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Lernziel
+from .models import Grobplanung, Lernziel
 
 
 @admin.register(Lernziel)
@@ -16,3 +16,13 @@ class LernzielAdmin(admin.ModelAdmin):
         "planungsende",
     )
 
+
+@admin.register(Grobplanung)
+class GrobplanungAdmin(admin.ModelAdmin):
+    list_display = (
+        "lernziel",
+        "monat",
+        "geplante_stunden",
+        "erstellt_am",
+        "aktualisiert_am",
+    )
