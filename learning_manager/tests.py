@@ -750,6 +750,286 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, "Kapitel 7 lesen")
         self.assertContains(response, "4 h geplant")
 
+    def test_standardstatus_offen_wird_fuer_zwischenziel_in_detailplanung_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertContains(response, 'class="status-badge status-offen"', html=False)
+        self.assertContains(response, 'data-status="offen"', html=False)
+        self.assertContains(response, "Offen")
+
+    def test_alle_statuswerte_werden_fuer_zwischenziele_korrekt_gerendert(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        statuswerte = [
+            (Zwischenziel.STATUS_OFFEN, "Offen", date(2026, 6, 24)),
+            (Zwischenziel.STATUS_IN_BEARBEITUNG, "In Bearbeitung", date(2026, 6, 25)),
+            (Zwischenziel.STATUS_ERREICHT, "Erreicht", date(2026, 6, 26)),
+            (Zwischenziel.STATUS_ABGESCHLOSSEN, "Abgeschlossen", date(2026, 6, 27)),
+        ]
+
+        for index, (status, _, zieldatum) in enumerate(statuswerte, start=1):
+            Zwischenziel.objects.create(
+                lernziel=lernziel,
+                beschreibung=f"Zwischenziel {index}",
+                zieldatum=zieldatum,
+                geplante_stunden=index,
+                kalenderwoche=0,
+                status=status,
+            )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        for status, label, _ in statuswerte:
+            self.assertContains(response, f'data-status="{status}"', html=False)
+            self.assertContains(response, f'status-{status}', html=False)
+            self.assertContains(response, label)
+
+    def test_badge_struktur_ist_in_detailplanung_vorhanden(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+            status=Zwischenziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertContains(response, 'class="detail-card-status"', html=False)
+        self.assertContains(
+            response,
+            f'class="status-badge status-{zwischenziel.status}"',
+            html=False,
+        )
+
+    def test_zwischenziel_statusformular_enthaelt_aktuellen_status_vorausgewaehlt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+            status=Zwischenziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertContains(response, f'name="zwischenziel_id" value="{zwischenziel.id}"', html=False)
+        self.assertContains(
+            response,
+            f'<option value="{Zwischenziel.STATUS_IN_BEARBEITUNG}" selected>In Bearbeitung</option>',
+            html=False,
+        )
+
+    def test_zwischenziel_status_kann_auf_in_bearbeitung_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
+        })
+
+        self.assertRedirects(
+            response,
+            f"{reverse('planung')}?lernziel={lernziel.id}&zwischenziel_status_gespeichert=1",
+        )
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_IN_BEARBEITUNG)
+
+    def test_zwischenziel_status_kann_auf_erreicht_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": Zwischenziel.STATUS_ERREICHT,
+        })
+
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_ERREICHT)
+
+    def test_zwischenziel_status_kann_auf_abgeschlossen_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": Zwischenziel.STATUS_ABGESCHLOSSEN,
+        })
+
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_ABGESCHLOSSEN)
+
+    def test_zwischenziel_status_bleibt_nach_reload_erhalten_und_badge_wird_aktualisiert(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+            status=Zwischenziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertContains(response, 'data-status="erreicht"', html=False)
+        self.assertContains(response, 'class="status-badge status-erreicht"', html=False)
+        self.assertContains(
+            response,
+            f'<option value="{Zwischenziel.STATUS_ERREICHT}" selected>Erreicht</option>',
+            html=False,
+        )
+
+    def test_erfolgsmeldung_erscheint_nach_zwischenziel_statusaenderung(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
+        })
+
+        response = self.client.get(
+            reverse("planung"),
+            {"lernziel": lernziel.id, "zwischenziel_status_gespeichert": "1"},
+        )
+
+        self.assertContains(response, "Zwischenzielstatus wurde gespeichert.")
+
+    def test_zwischenziel_statusaenderung_erzeugt_keine_duplikate(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
+        })
+
+        self.assertEqual(Zwischenziel.objects.count(), 1)
+
+    def test_zwischenziel_statusaenderung_behaelt_lernzielzuordnung_bei(self):
+        urspruengliches_lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        anderes_lernziel = Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=urspruengliches_lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_status",
+            "zwischenziel_lernziel_id": urspruengliches_lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "status": Zwischenziel.STATUS_ABGESCHLOSSEN,
+        })
+
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.lernziel, urspruengliches_lernziel)
+        self.assertNotEqual(zwischenziel.lernziel, anderes_lernziel)
+
     def test_mehrere_zwischenziele_in_derselben_kw_werden_angezeigt(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",

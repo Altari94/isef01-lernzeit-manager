@@ -242,6 +242,36 @@ def planung(request):
                 return redirect(
                     f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_gespeichert=1"
                 )
+        elif formular_typ == "zwischenziel_status":
+            ausgewaehlte_id = request.POST.get("zwischenziel_lernziel_id") or request.POST.get("lernziel")
+            zwischenziel_id = request.POST.get("zwischenziel_id")
+            bestehendes_zwischenziel = None
+
+            try:
+                ausgewaehltes_lernziel = Lernziel.objects.get(pk=int(ausgewaehlte_id))
+            except (Lernziel.DoesNotExist, TypeError, ValueError):
+                ausgewaehltes_lernziel = None
+                planung_fehler = "Bitte wähle ein gültiges Lernziel aus."
+
+            if ausgewaehltes_lernziel:
+                try:
+                    bestehendes_zwischenziel = Zwischenziel.objects.get(
+                        pk=int(zwischenziel_id),
+                        lernziel=ausgewaehltes_lernziel,
+                    )
+                except (Zwischenziel.DoesNotExist, TypeError, ValueError):
+                    planung_fehler = "Bitte wähle ein gültiges Zwischenziel aus."
+
+            if bestehendes_zwischenziel:
+                neuer_status = request.POST.get("status")
+                erlaubte_statuswerte = {status for status, _ in Zwischenziel.STATUS_CHOICES}
+
+                if neuer_status in erlaubte_statuswerte:
+                    bestehendes_zwischenziel.status = neuer_status
+                    bestehendes_zwischenziel.save(update_fields=["status"])
+                    return redirect(
+                        f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_status_gespeichert=1"
+                    )
         elif formular_typ == "zwischenziel_bearbeiten":
             ausgewaehlte_id = request.POST.get("zwischenziel_lernziel_id") or request.POST.get("lernziel")
             zwischenziel_id = request.POST.get("zwischenziel_id")
@@ -418,6 +448,7 @@ def planung(request):
             "monatskarten": monatskarten,
             "grobplanung_gespeichert": request.GET.get("gespeichert") == "1",
             "zwischenziel_gespeichert": request.GET.get("zwischenziel_gespeichert") == "1",
+            "zwischenziel_status_gespeichert": request.GET.get("zwischenziel_status_gespeichert") == "1",
             "zwischenziel_aktualisiert": request.GET.get("zwischenziel_aktualisiert") == "1",
             "verplante_stunden": verplante_stunden,
             "workload": workload,
