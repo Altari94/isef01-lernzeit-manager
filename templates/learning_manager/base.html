@@ -72,7 +72,12 @@
 
     {% if request.GET.lernzeit_gespeichert %}
         <div class="global-success-banner" role="alert">
-            Lernzeit wurde gespeichert.
+            <strong>Lernzeit wurde gespeichert.</strong>
+            {% if letzte_lernzeit_session %}
+                <span class="global-success-detail">
+                    {{ letzte_lernzeit_session.lernziel }} · {{ letzte_lernzeit_session.dauer }}
+                </span>
+            {% endif %}
         </div>
     {% endif %}
 

@@ -155,7 +155,7 @@ def lernzeit_speichern(request):
     if timezone.is_naive(endzeit):
         endzeit = timezone.make_aware(endzeit, timezone.get_current_timezone())
 
-    LernzeitSession.objects.create(
+    session = LernzeitSession.objects.create(
         lernziel=lernziel,
         startzeit=startzeit,
         endzeit=endzeit,
@@ -163,7 +163,9 @@ def lernzeit_speichern(request):
     )
 
     trennzeichen = "&" if "?" in redirect_ziel else "?"
-    return HttpResponseRedirect(f"{redirect_ziel}{trennzeichen}lernzeit_gespeichert=1")
+    return HttpResponseRedirect(
+        f"{redirect_ziel}{trennzeichen}lernzeit_gespeichert=1&lernzeit_session={session.id}"
+    )
 
 
 def planung(request):

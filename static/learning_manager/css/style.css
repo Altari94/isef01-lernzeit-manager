@@ -142,6 +142,12 @@ body {
     width: calc(100% - 12vw);
 }
 
+.global-success-detail {
+    display: inline-block;
+    margin-left: 10px;
+    color: #27603b;
+}
+
 .page {
     padding: 88px 6vw 72px;
     max-width: 1760px;

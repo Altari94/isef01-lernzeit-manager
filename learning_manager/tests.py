@@ -1371,12 +1371,31 @@ class AP06LernzeitSpeichernRegressionTests(TestCase):
             "next": ruecksprung,
         })
 
-        self.assertRedirects(response, f"{ruecksprung}&lernzeit_gespeichert=1")
+        session = LernzeitSession.objects.get()
+        self.assertRedirects(response, f"{ruecksprung}&lernzeit_gespeichert=1&lernzeit_session={session.id}")
 
     def test_erfolgsmeldung_wird_nach_redirect_angezeigt(self):
         response = self.client.get(reverse("lernziele"), {"lernzeit_gespeichert": "1"})
 
         self.assertContains(response, "Lernzeit wurde gespeichert.")
+
+    def test_letzte_gespeicherte_session_wird_kompakt_angezeigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        session = LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 30, tzinfo=timezone.utc),
+            dauer_sekunden=1800,
+        )
+
+        response = self.client.get(reverse("lernziele"), {
+            "lernzeit_gespeichert": "1",
+            "lernzeit_session": str(session.id),
+        })
+
+        self.assertContains(response, "Lernzeit wurde gespeichert.")
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "00:30:00")
 
 
 class AP04MonatsfelderRegressionTests(TestCase):
