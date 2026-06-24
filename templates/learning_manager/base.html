@@ -21,14 +21,23 @@
         <section class="stoppuhr-widget" aria-label="Lernzeit-Stoppuhr">
             <div class="stoppuhr-meta">
                 <span class="stoppuhr-label">Lernziel</span>
-                <span id="stoppuhr-lernziel" class="stoppuhr-lernziel">Kein Lernziel ausgewählt</span>
+                <label class="visually-hidden" for="stoppuhr-lernziel-auswahl">Lernziel auswählen</label>
+                <select id="stoppuhr-lernziel-auswahl" class="stoppuhr-select" name="lernziel">
+                    <option value="" selected>Lernziel auswählen</option>
+                    {% for lernziel in stoppuhr_lernziele %}
+                        <option value="{{ lernziel.id }}">{{ lernziel.modulname }}</option>
+                    {% empty %}
+                        <option value="" disabled>Keine Lernziele vorhanden</option>
+                    {% endfor %}
+                </select>
             </div>
             <div id="stoppuhr-zeit" class="stoppuhr-zeit">00:00:00</div>
             <div class="stoppuhr-actions" aria-label="Stoppuhr-Steuerung">
-                <button type="button" id="stoppuhr-start" class="stoppuhr-button">Start</button>
+                <button type="button" id="stoppuhr-start" class="stoppuhr-button" disabled>Start</button>
                 <button type="button" id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary">Pause</button>
                 <button type="button" id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary">Stopp</button>
             </div>
+            <p id="stoppuhr-hinweis" class="stoppuhr-hinweis">Bitte zuerst ein Lernziel auswählen.</p>
         </section>
     </header>
 

@@ -1233,16 +1233,19 @@ class LernzeitSessionModelRegressionTests(TestCase):
 class AP02StoppuhrWidgetRegressionTests(TestCase):
     def assert_stoppuhr_widget_rendered(self, response):
         self.assertContains(response, 'aria-label="Lernzeit-Stoppuhr"', html=False)
-        self.assertContains(response, 'id="stoppuhr-lernziel"', html=False)
-        self.assertContains(response, "Kein Lernziel ausgewählt")
+        self.assertContains(response, 'id="stoppuhr-lernziel-auswahl"', html=False)
+        self.assertContains(response, "Lernziel auswählen")
         self.assertContains(response, 'id="stoppuhr-zeit"', html=False)
         self.assertContains(response, "00:00:00")
         self.assertContains(response, 'id="stoppuhr-start"', html=False)
+        self.assertContains(response, 'id="stoppuhr-start" class="stoppuhr-button" disabled', html=False)
         self.assertContains(response, ">Start<", html=False)
         self.assertContains(response, 'id="stoppuhr-pause"', html=False)
         self.assertContains(response, ">Pause<", html=False)
         self.assertContains(response, 'id="stoppuhr-stopp"', html=False)
         self.assertContains(response, ">Stopp<", html=False)
+        self.assertContains(response, 'id="stoppuhr-hinweis"', html=False)
+        self.assertContains(response, "Bitte zuerst ein Lernziel auswählen.")
 
     def test_widget_is_visible_on_lernziele_page(self):
         response = self.client.get(reverse("lernziele"))
@@ -1255,6 +1258,22 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assert_stoppuhr_widget_rendered(response)
+
+    def test_existing_lernziele_are_visible_in_widget_select(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Lernziel.objects.create(modulname="Datenbanken", workload=90)
+
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(response, '<option value="" selected>Lernziel auswählen</option>', html=False)
+        self.assertContains(response, ">Softwaretechnik</option>", html=False)
+        self.assertContains(response, ">Datenbanken</option>", html=False)
+
+    def test_no_goals_placeholder_is_visible_when_no_lernziele_exist(self):
+        response = self.client.get(reverse("planung"))
+
+        self.assertContains(response, '<option value="" selected>Lernziel auswählen</option>', html=False)
+        self.assertContains(response, '<option value="" disabled>Keine Lernziele vorhanden</option>', html=False)
 
 
 class AP04MonatsfelderRegressionTests(TestCase):
