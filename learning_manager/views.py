@@ -68,7 +68,7 @@ def planung(request):
                     defaults={"geplante_stunden": int(stundenwert)},
                 )
 
-            return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}")
+            return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&gespeichert=1")
 
     if lernziele_liste:
         if ausgewaehlte_id:
@@ -99,5 +99,6 @@ def planung(request):
             "lernziele": lernziele_liste,
             "ausgewaehltes_lernziel": ausgewaehltes_lernziel,
             "monatswerte": monatswerte,
+            "grobplanung_gespeichert": request.GET.get("gespeichert") == "1",
         },
     )

@@ -33,15 +33,26 @@
             <h2>
                 Grobplanung - {% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.modulname }}{% else %}Kein Lernziel ausgewählt{% endif %} (6 Monate)
             </h2>
-            <p>
-                {% if ausgewaehltes_lernziel %}
-                    Verplant: <span>{{ ausgewaehltes_lernziel.workload }} h</span> / {{ ausgewaehltes_lernziel.workload }} h
-                    · {% if ausgewaehltes_lernziel.vollstaendig %}vollständig{% else %}unvollständig{% endif %}
-                {% else %}
-                    Noch kein Lernziel ausgewählt
-                {% endif %}
-            </p>
+            <p>Stunden für sechs Monate erfassen</p>
         </div>
+
+        {% if grobplanung_gespeichert %}
+            <div id="planung-success-alert" class="alert alert-success planung-success-alert" role="alert">
+                Grobplanung wurde gespeichert.
+            </div>
+            <script>
+                window.setTimeout(function () {
+                    var alertElement = document.getElementById("planung-success-alert");
+                    if (!alertElement) {
+                        return;
+                    }
+                    alertElement.classList.add("planung-success-alert-hidden");
+                    window.setTimeout(function () {
+                        alertElement.remove();
+                    }, 300);
+                }, 2500);
+            </script>
+        {% endif %}
 
         <form method="post" class="planung-month-form">
             {% csrf_token %}

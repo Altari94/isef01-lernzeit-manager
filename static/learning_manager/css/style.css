@@ -370,6 +370,17 @@ textarea {
     margin-top: 22px;
 }
 
+.planung-success-alert {
+    margin-bottom: 20px;
+    border-radius: 14px;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.planung-success-alert-hidden {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
 .month-card-bar {
     width: 100%;
     height: 5px;
@@ -449,6 +460,7 @@ textarea:focus {
     .detail-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
 }
 
 @media (max-width: 991.98px) {
@@ -502,6 +514,7 @@ textarea:focus {
     .detail-cards {
         grid-template-columns: 1fr;
     }
+
 }
 
 @media (max-width: 575.98px) {
