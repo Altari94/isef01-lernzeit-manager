@@ -9,9 +9,10 @@ body {
     min-height: 68px;
     background: #1e2d4f;
     color: white;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
+    gap: 24px;
     padding: 0 54px;
     box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -25,6 +26,7 @@ body {
     display: flex;
     gap: 28px;
     align-items: center;
+    justify-content: center;
 }
 
 .navbar a {
@@ -42,13 +44,16 @@ body {
 }
 
 .stoppuhr-widget {
-    display: flex;
+    display: grid;
+    grid-template-columns: 220px 96px 72px 370px minmax(180px, 1fr);
     align-items: center;
-    gap: 16px;
+    column-gap: 18px;
+    width: min(100%, 1000px);
     padding: 10px 14px;
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    justify-self: end;
 }
 
 .stoppuhr-meta {
@@ -66,7 +71,9 @@ body {
 }
 
 .stoppuhr-select {
+    width: 220px;
     min-width: 220px;
+    max-width: 220px;
     padding: 8px 12px;
     font-size: 13px;
     color: #17294d;
@@ -76,17 +83,23 @@ body {
 }
 
 .stoppuhr-zeit {
+    display: inline-block;
+    width: 96px;
+    text-align: center;
     font-size: 1.1rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     color: #ffffff;
     white-space: nowrap;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
 }
 
 .stoppuhr-statusblock {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    width: 72px;
 }
 
 .stoppuhr-status {
@@ -96,11 +109,17 @@ body {
 }
 
 .stoppuhr-actions {
-    display: flex;
+    display: grid;
+    grid-template-columns: 58px 64px 64px 160px;
     gap: 8px;
+    width: 370px;
 }
 
 .stoppuhr-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
     padding: 8px 14px;
     font-size: 13px;
     line-height: 1;
@@ -126,20 +145,46 @@ body {
     box-shadow: none;
 }
 
-.stoppuhr-hinweis {
-    margin: 0;
-    font-size: 12px;
-    color: #c7d2e4;
+.stoppuhr-button[hidden] {
+    display: inline-flex !important;
+    visibility: hidden;
 }
 
-.global-success-banner {
+.stoppuhr-hinweis {
+    margin: 0;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #c7d2e4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.global-notice {
     margin: 20px auto 0;
     max-width: 1760px;
     padding: 14px 18px;
     border-radius: 14px;
+    width: calc(100% - 12vw);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.global-notice-success {
     background: #d5f2df;
     color: #17402a;
-    width: calc(100% - 12vw);
+}
+
+.global-notice-error {
+    background: #fbe4e2;
+    color: #8f1d18;
+}
+
+.global-notice-content {
+    min-width: 0;
 }
 
 .global-success-detail {
@@ -148,14 +193,34 @@ body {
     color: #27603b;
 }
 
-.global-error-banner {
-    margin: 20px auto 0;
-    max-width: 1760px;
-    padding: 14px 18px;
+.global-notice-close {
+    border: 0;
+    background: transparent;
+    color: currentColor;
+    font-size: 22px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.75;
+    flex-shrink: 0;
+}
+
+.global-inline-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     border-radius: 14px;
-    background: #fbe4e2;
-    color: #8f1d18;
-    width: calc(100% - 12vw);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.global-inline-alert-dismissible .btn-close {
+    flex-shrink: 0;
+}
+
+.global-alert-is-hiding {
+    opacity: 0;
+    transform: translateY(-6px);
 }
 
 .page {
@@ -469,17 +534,95 @@ textarea {
     background: rgba(255, 255, 255, 0.7);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1750px) {
     .navbar {
-        flex-wrap: wrap;
+        grid-template-columns: auto 1fr;
         gap: 16px;
         padding: 18px 24px;
     }
 
+    .brand {
+        grid-column: 1;
+    }
+
+    .navbar nav {
+        grid-column: 2;
+        justify-content: flex-end;
+    }
+
     .stoppuhr-widget {
+        grid-column: 1 / -1;
+        grid-template-columns: 220px 96px 72px minmax(300px, 1fr);
         width: 100%;
-        justify-content: space-between;
+        max-width: 1180px;
+        row-gap: 10px;
+        justify-self: center;
+    }
+
+    .stoppuhr-actions {
+        width: 100%;
+    }
+
+    .stoppuhr-hinweis {
+        grid-column: 1 / -1;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 900px) {
+    .navbar {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+
+    .brand,
+    .navbar nav,
+    .stoppuhr-widget {
+        grid-column: 1;
+    }
+
+    .navbar nav {
+        justify-content: flex-start;
         flex-wrap: wrap;
+        gap: 12px 20px;
+    }
+
+    .stoppuhr-widget {
+        grid-template-columns: minmax(0, 1fr) 96px 72px;
+        row-gap: 12px;
+    }
+
+    .stoppuhr-select,
+    .stoppuhr-hinweis {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .stoppuhr-actions {
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .stoppuhr-hinweis {
+        grid-column: 1 / -1;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 560px) {
+    .stoppuhr-widget {
+        grid-template-columns: 1fr 96px;
+    }
+
+    .stoppuhr-statusblock {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .stoppuhr-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -504,16 +647,6 @@ textarea {
     margin-top: 22px;
 }
 
-.planung-success-alert {
-    margin-bottom: 20px;
-    border-radius: 14px;
-    transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.planung-success-alert-hidden {
-    opacity: 0;
-    transform: translateY(-6px);
-}
 
 .month-card-bar {
     width: 100%;

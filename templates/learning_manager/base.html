@@ -51,7 +51,7 @@
                 <button type="button" id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary" disabled>Pause</button>
                 <button type="button" id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary" disabled>Stopp</button>
                 <button
-                    type="button"
+                    type="submit"
                     id="stoppuhr-speichern"
                     class="stoppuhr-button stoppuhr-button-save"
                     disabled
@@ -71,19 +71,26 @@
     </header>
 
     {% if request.GET.lernzeit_gespeichert %}
-        <div class="global-success-banner" role="alert">
-            <strong>Lernzeit wurde gespeichert.</strong>
-            {% if letzte_lernzeit_session %}
-                <span class="global-success-detail">
-                    {{ letzte_lernzeit_session.lernziel }} · {{ letzte_lernzeit_session.dauer }}
-                </span>
-            {% endif %}
+        <div class="global-notice global-notice-success" role="alert" data-alert-kind="success">
+            <div class="global-notice-content">
+                <strong>Lernzeit wurde gespeichert.</strong>
+                {% if letzte_lernzeit_session %}
+                    <span class="global-success-detail">
+                        {{ letzte_lernzeit_session.lernziel }} · {{ letzte_lernzeit_session.dauer }}
+                    </span>
+                {% endif %}
+            </div>
         </div>
     {% endif %}
 
     {% if request.GET.lernzeit_fehler %}
-        <div class="global-error-banner" role="alert">
-            Lernzeit konnte nicht gespeichert werden.
+        <div class="global-notice global-notice-error" role="alert" data-alert-kind="error">
+            <div class="global-notice-content">
+                Lernzeit konnte nicht gespeichert werden.
+            </div>
+            <button type="button" class="global-notice-close" aria-label="Meldung schließen" data-alert-close>
+                ×
+            </button>
         </div>
     {% endif %}
 
@@ -93,5 +100,6 @@
     </main>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'learning_manager/js/stoppuhr-widget.js' %}" defer></script>
+<script src="{% static 'learning_manager/js/global-alerts.js' %}" defer></script>
 </body>
 </html>

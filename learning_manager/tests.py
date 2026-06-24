@@ -1,4 +1,7 @@
 from datetime import date, datetime, timezone
+from pathlib import Path
+
+from django.conf import settings
 
 from django.test import TestCase
 from django.urls import reverse
@@ -1263,6 +1266,7 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
         )
         self.assertContains(response, ">Stopp<", html=False)
         self.assertContains(response, 'id="stoppuhr-speichern"', html=False)
+        self.assertContains(response, 'type="submit"', html=False)
         self.assertContains(response, 'class="stoppuhr-button stoppuhr-button-save"', html=False)
         self.assertContains(response, "disabled", html=False)
         self.assertContains(response, "hidden", html=False)
@@ -1314,8 +1318,21 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
             html=False,
         )
 
+    def test_stoppuhr_javascript_persists_state_in_session_storage(self):
+        script_path = Path(settings.BASE_DIR) / "static" / "learning_manager" / "js" / "stoppuhr-widget.js"
+        script_content = script_path.read_text(encoding="utf-8")
+
+        self.assertIn("sessionStorage", script_content)
+        self.assertIn("lernzeitManager.stoppuhrState", script_content)
+
 
 class AP06LernzeitSpeichernRegressionTests(TestCase):
+    def test_widget_uses_submit_button_for_real_save_flow(self):
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(response, 'id="stoppuhr-speichern"', html=False)
+        self.assertContains(response, 'type="submit"', html=False)
+
     def test_gueltige_lernzeit_session_wird_gespeichert(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 

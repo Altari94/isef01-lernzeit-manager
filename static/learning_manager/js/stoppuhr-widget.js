@@ -1,4 +1,6 @@
 (function () {
+    const STORAGE_KEY = "lernzeitManager.stoppuhrState";
+
     function formatDuration(totalSeconds) {
         const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
         const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
@@ -25,12 +27,71 @@
         const endzeitInput = document.getElementById("stoppuhr-endzeit");
         const statusAnzeige = document.getElementById("stoppuhr-status");
         const hinweis = document.getElementById("stoppuhr-hinweis");
+        const currentUrl = new URL(window.location.href);
 
         let intervalId = null;
-        let startTimestamp = null;
         let sessionStartIso = "";
-        let elapsedSeconds = 0;
+        let runningSegmentStartedIso = "";
+        let sessionEndIso = "";
+        let accumulatedSeconds = 0;
         let status = "bereit";
+
+        function loadState() {
+            try {
+                const rawState = window.sessionStorage.getItem(STORAGE_KEY);
+                return rawState ? JSON.parse(rawState) : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function persistState() {
+            const state = {
+                selectedGoalId: lernzielSelect.value,
+                sessionStartIso: sessionStartIso,
+                runningSegmentStartedIso: runningSegmentStartedIso,
+                sessionEndIso: sessionEndIso,
+                accumulatedSeconds: accumulatedSeconds,
+                status: status,
+            };
+
+            window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function clearPersistedState() {
+            window.sessionStorage.removeItem(STORAGE_KEY);
+        }
+
+        function resetTimerState() {
+            clearTimerInterval();
+            sessionStartIso = "";
+            runningSegmentStartedIso = "";
+            sessionEndIso = "";
+            accumulatedSeconds = 0;
+            status = "bereit";
+            lernzielSelect.value = "";
+            syncSelectedGoal();
+            updateDisplayedTime(0);
+            updateStoredDuration(0);
+            setStartzeit("");
+            setEndzeit("");
+            setStatus("bereit", "Bitte zuerst ein Lernziel auswählen.");
+            syncControls();
+            clearPersistedState();
+        }
+
+        function getCurrentDurationSeconds(nowTimestamp) {
+            if (status !== "laeuft" || !runningSegmentStartedIso) {
+                return accumulatedSeconds;
+            }
+
+            const segmentStartedAt = Date.parse(runningSegmentStartedIso);
+            if (Number.isNaN(segmentStartedAt)) {
+                return accumulatedSeconds;
+            }
+
+            return accumulatedSeconds + Math.floor((nowTimestamp - segmentStartedAt) / 1000);
+        }
 
         function hasSelectedGoal() {
             return Boolean(lernzielSelect && lernzielSelect.value);
@@ -58,6 +119,7 @@
         }
 
         function setEndzeit(value) {
+            sessionEndIso = value;
             endzeitInput.value = value;
         }
 
@@ -94,13 +156,14 @@
         }
 
         function tick() {
-            if (!startTimestamp) {
+            if (status !== "laeuft" || !runningSegmentStartedIso) {
                 return;
             }
 
-            const currentElapsedSeconds = elapsedSeconds + Math.floor((Date.now() - startTimestamp) / 1000);
+            const currentElapsedSeconds = getCurrentDurationSeconds(Date.now());
             updateDisplayedTime(currentElapsedSeconds);
             updateStoredDuration(currentElapsedSeconds);
+            persistState();
         }
 
         function startTimer() {
@@ -110,26 +173,30 @@
                 return;
             }
 
-            startTimestamp = Date.now();
+            const nowIso = new Date().toISOString();
             if (!sessionStartIso) {
-                setStartzeit(new Date(startTimestamp).toISOString());
+                setStartzeit(nowIso);
             }
+            runningSegmentStartedIso = nowIso;
+            setEndzeit("");
             clearTimerInterval();
             intervalId = window.setInterval(tick, 1000);
             tick();
             setStatus("laeuft", "Zeitmessung läuft.");
             syncControls();
+            persistState();
         }
 
         function pauseTimer() {
-            if (status === "laeuft" && startTimestamp) {
-                elapsedSeconds += Math.floor((Date.now() - startTimestamp) / 1000);
-                startTimestamp = null;
+            if (status === "laeuft" && runningSegmentStartedIso) {
+                accumulatedSeconds = getCurrentDurationSeconds(Date.now());
+                runningSegmentStartedIso = "";
                 clearTimerInterval();
-                updateDisplayedTime(elapsedSeconds);
-                updateStoredDuration(elapsedSeconds);
+                updateDisplayedTime(accumulatedSeconds);
+                updateStoredDuration(accumulatedSeconds);
                 setStatus("pausiert", "Zeitmessung pausiert.");
                 syncControls();
+                persistState();
                 return;
             }
 
@@ -143,17 +210,61 @@
                 return;
             }
 
-            if (status === "laeuft" && startTimestamp) {
-                elapsedSeconds += Math.floor((Date.now() - startTimestamp) / 1000);
+            if (status === "laeuft" && runningSegmentStartedIso) {
+                accumulatedSeconds = getCurrentDurationSeconds(Date.now());
             }
 
-            startTimestamp = null;
+            runningSegmentStartedIso = "";
             clearTimerInterval();
-            updateDisplayedTime(elapsedSeconds);
-            updateStoredDuration(elapsedSeconds);
+            updateDisplayedTime(accumulatedSeconds);
+            updateStoredDuration(accumulatedSeconds);
             setEndzeit(new Date().toISOString());
             setStatus("gestoppt", "Zeitmessung beendet. Bitte Lernzeit zum Speichern bestätigen.");
             syncControls();
+            persistState();
+        }
+
+        function restoreState() {
+            if (currentUrl.searchParams.has("lernzeit_gespeichert")) {
+                resetTimerState();
+                return;
+            }
+
+            const storedState = loadState();
+            if (!storedState) {
+                return;
+            }
+
+            lernzielSelect.value = storedState.selectedGoalId || "";
+            syncSelectedGoal();
+            setStartzeit(storedState.sessionStartIso || "");
+            runningSegmentStartedIso = storedState.runningSegmentStartedIso || "";
+            accumulatedSeconds = Number.isInteger(storedState.accumulatedSeconds)
+                ? storedState.accumulatedSeconds
+                : 0;
+            setEndzeit(storedState.sessionEndIso || "");
+            status = storedState.status || "bereit";
+
+            const restoredDuration = getCurrentDurationSeconds(Date.now());
+            updateDisplayedTime(restoredDuration);
+            updateStoredDuration(restoredDuration);
+
+            if (status === "laeuft" && runningSegmentStartedIso) {
+                clearTimerInterval();
+                intervalId = window.setInterval(tick, 1000);
+                setStatus("laeuft", "Zeitmessung läuft.");
+            } else if (status === "pausiert") {
+                setStatus("pausiert", "Zeitmessung pausiert.");
+            } else if (status === "gestoppt") {
+                setStatus("gestoppt", "Zeitmessung beendet. Bitte Lernzeit zum Speichern bestätigen.");
+            } else if (hasSelectedGoal()) {
+                setStatus("bereit", "Bereit zum Starten.");
+            } else {
+                setStatus("bereit", "Bitte zuerst ein Lernziel auswählen.");
+            }
+
+            syncControls();
+            persistState();
         }
 
         lernzielSelect.addEventListener("change", function () {
@@ -165,11 +276,15 @@
             }
 
             syncControls();
+            persistState();
         });
 
         startButton.addEventListener("click", startTimer);
         pauseButton.addEventListener("click", pauseTimer);
         stoppButton.addEventListener("click", stopTimer);
+        widget.addEventListener("submit", function () {
+            clearPersistedState();
+        });
 
         updateDisplayedTime(0);
         updateStoredDuration(0);
@@ -178,5 +293,6 @@
         setEndzeit("");
         setStatus("bereit", "Bitte zuerst ein Lernziel auswählen.");
         syncControls();
+        restoreState();
     });
 })();

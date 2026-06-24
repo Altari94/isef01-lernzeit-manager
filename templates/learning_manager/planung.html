@@ -44,26 +44,15 @@
         </div>
 
         {% if grobplanung_gespeichert %}
-            <div id="planung-success-alert" class="alert alert-success planung-success-alert" role="alert">
+            <div class="alert alert-success global-inline-alert" role="alert" data-alert-kind="success">
                 Grobplanung wurde gespeichert.
             </div>
-            <script>
-                window.setTimeout(function () {
-                    var alertElement = document.getElementById("planung-success-alert");
-                    if (!alertElement) {
-                        return;
-                    }
-                    alertElement.classList.add("planung-success-alert-hidden");
-                    window.setTimeout(function () {
-                        alertElement.remove();
-                    }, 300);
-                }, 2500);
-            </script>
         {% endif %}
 
         {% if planung_fehler %}
-            <div class="alert alert-danger" role="alert">
-                {{ planung_fehler }}
+            <div class="alert alert-danger global-inline-alert global-inline-alert-dismissible" role="alert" data-alert-kind="error">
+                <span>{{ planung_fehler }}</span>
+                <button type="button" class="btn-close" aria-label="Meldung schließen" data-alert-close></button>
             </div>
         {% endif %}
 
@@ -100,7 +89,7 @@
                 <h2>Detailplanung - {{ detailplanung_monatstitel }}</h2>
 
                 {% if zwischenziel_aktualisiert %}
-                    <div class="alert alert-success" role="alert">
+                    <div class="alert alert-success global-inline-alert" role="alert" data-alert-kind="success">
                         Zwischenziel wurde aktualisiert.
                     </div>
                 {% endif %}
@@ -133,7 +122,7 @@
                 <h2>{% if bearbeitungsmodus %}Zwischenziel bearbeiten{% else %}Neues Zwischenziel{% endif %}</h2>
 
                 {% if zwischenziel_gespeichert %}
-                    <div class="alert alert-success" role="alert">
+                    <div class="alert alert-success global-inline-alert" role="alert" data-alert-kind="success">
                         Zwischenziel wurde gespeichert.
                     </div>
                 {% endif %}
