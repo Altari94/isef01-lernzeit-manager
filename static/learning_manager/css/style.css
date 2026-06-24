@@ -41,12 +41,61 @@ body {
     border-radius: 999px;
 }
 
-.timer-placeholder {
+.stoppuhr-widget {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 14px;
+    border-radius: 18px;
     background: rgba(255, 255, 255, 0.08);
-    padding: 12px 22px;
-    border-radius: 999px;
-    font-size: 14px;
     border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.stoppuhr-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.stoppuhr-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c7d2e4;
+}
+
+.stoppuhr-lernziel {
+    font-size: 13px;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.stoppuhr-zeit {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.stoppuhr-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.stoppuhr-button {
+    padding: 8px 14px;
+    font-size: 13px;
+    line-height: 1;
+    background: #b9dcf5;
+    color: #17294d;
+}
+
+.stoppuhr-button-secondary {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .page {
@@ -358,6 +407,20 @@ textarea {
     padding: 10px 12px;
     border-radius: 14px;
     background: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 1100px) {
+    .navbar {
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 18px 24px;
+    }
+
+    .stoppuhr-widget {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
 }
 
 .month-card-input::-webkit-outer-spin-button,

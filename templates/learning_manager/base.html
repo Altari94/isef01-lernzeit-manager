@@ -18,9 +18,18 @@
             <a href="#">Auswertung</a>
         </nav>
 
-        <div class="timer-placeholder">
-            Softwaretechnik&nbsp;&nbsp; 00:00:00
-        </div>
+        <section class="stoppuhr-widget" aria-label="Lernzeit-Stoppuhr">
+            <div class="stoppuhr-meta">
+                <span class="stoppuhr-label">Lernziel</span>
+                <span id="stoppuhr-lernziel" class="stoppuhr-lernziel">Kein Lernziel ausgewählt</span>
+            </div>
+            <div id="stoppuhr-zeit" class="stoppuhr-zeit">00:00:00</div>
+            <div class="stoppuhr-actions" aria-label="Stoppuhr-Steuerung">
+                <button type="button" id="stoppuhr-start" class="stoppuhr-button">Start</button>
+                <button type="button" id="stoppuhr-pause" class="stoppuhr-button stoppuhr-button-secondary">Pause</button>
+                <button type="button" id="stoppuhr-stopp" class="stoppuhr-button stoppuhr-button-secondary">Stopp</button>
+            </div>
+        </section>
     </header>
 
     <main class="page">
