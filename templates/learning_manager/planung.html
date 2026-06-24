@@ -43,56 +43,56 @@
             </p>
         </div>
 
-        <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6">
-            <div class="col">
-                <div class="month-card">
-                    <span class="month-card-label">Jan</span>
-                    <strong>15</strong>
-                    <span class="month-card-unit">Std.</span>
-                    <div class="month-card-bar"><span style="width: 74%;"></span></div>
+        <form class="planung-month-form" onsubmit="return false;">
+            <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-6">
+                <div class="col">
+                    <div class="month-card">
+                        <label class="month-card-label" for="monat-jan">Jan</label>
+                        <input id="monat-jan" name="jan" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20">
+                        <span class="month-card-unit">Std.</span>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="month-card">
+                        <label class="month-card-label" for="monat-feb">Feb</label>
+                        <input id="monat-feb" name="feb" type="number" class="form-control month-card-input" min="0" step="1" placeholder="15">
+                        <span class="month-card-unit">Std.</span>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="month-card">
+                        <label class="month-card-label" for="monat-maer">Mär</label>
+                        <input id="monat-maer" name="maer" type="number" class="form-control month-card-input" min="0" step="1" placeholder="25">
+                        <span class="month-card-unit">Std.</span>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="month-card">
+                        <label class="month-card-label" for="monat-apr">Apr</label>
+                        <input id="monat-apr" name="apr" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20">
+                        <span class="month-card-unit">Std.</span>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="month-card">
+                        <label class="month-card-label" for="monat-mai">Mai</label>
+                        <input id="monat-mai" name="mai" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20">
+                        <span class="month-card-unit">Std.</span>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="month-card month-card-active">
+                        <label class="month-card-label" for="monat-jun">Jun</label>
+                        <input id="monat-jun" name="jun" type="number" class="form-control month-card-input" min="0" step="1" placeholder="20">
+                        <span class="month-card-unit">Std.</span>
+                    </div>
                 </div>
             </div>
-            <div class="col">
-                <div class="month-card">
-                    <span class="month-card-label">Feb</span>
-                    <strong>20</strong>
-                    <span class="month-card-unit">Std.</span>
-                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
-                </div>
+
+            <div class="actions planung-month-actions">
+                <button type="submit" class="save-goal-button">Grobplanung speichern</button>
             </div>
-            <div class="col">
-                <div class="month-card">
-                    <span class="month-card-label">Mär</span>
-                    <strong>20</strong>
-                    <span class="month-card-unit">Std.</span>
-                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="month-card">
-                    <span class="month-card-label">Apr</span>
-                    <strong>25</strong>
-                    <span class="month-card-unit">Std.</span>
-                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="month-card">
-                    <span class="month-card-label">Mai</span>
-                    <strong>25</strong>
-                    <span class="month-card-unit">Std.</span>
-                    <div class="month-card-bar"><span style="width: 100%;"></span></div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="month-card month-card-active">
-                    <span class="month-card-label">Jun</span>
-                    <strong>15</strong>
-                    <span class="month-card-unit">Std.</span>
-                    <div class="month-card-bar"><span style="width: 74%;"></span></div>
-                </div>
-            </div>
-        </div>
+        </form>
     </div>
 
     <div class="row g-3 g-xl-4 mt-1">

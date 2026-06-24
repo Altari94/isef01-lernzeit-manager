@@ -281,6 +281,10 @@ textarea {
     padding-bottom: 28px;
 }
 
+.planung-month-form {
+    margin-top: 6px;
+}
+
 .planung-section-header {
     display: flex;
     justify-content: space-between;
@@ -334,6 +338,22 @@ textarea {
     margin-bottom: 10px;
 }
 
+.month-card-input {
+    max-width: 110px;
+    text-align: center;
+    font-size: 1.9rem;
+    font-weight: 500;
+    line-height: 1.1;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.month-card-input::-webkit-outer-spin-button,
+.month-card-input::-webkit-inner-spin-button {
+    margin: 0;
+}
+
 .month-card strong {
     font-size: 2.15rem;
     font-weight: 500;
@@ -341,9 +361,13 @@ textarea {
 }
 
 .month-card-unit {
-    margin-top: 2px;
+    margin-top: 8px;
     color: #6d768e;
     font-size: 0.95rem;
+}
+
+.planung-month-actions {
+    margin-top: 22px;
 }
 
 .month-card-bar {
