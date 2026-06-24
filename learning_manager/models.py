@@ -118,3 +118,27 @@ class Grobplanung(models.Model):
 
     def __str__(self):
         return f"{self.lernziel.modulname} - {self.monat} ({self.geplante_stunden} h)"
+
+
+class Zwischenziel(models.Model):
+    lernziel = models.ForeignKey(
+        Lernziel,
+        on_delete=models.CASCADE,
+        related_name="zwischenziele",
+    )
+    beschreibung = models.CharField(max_length=255)
+    zieldatum = models.DateField()
+    geplante_stunden = models.PositiveIntegerField()
+    kalenderwoche = models.PositiveIntegerField()
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    aktualisiert_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Zwischenziel"
+        verbose_name_plural = "Zwischenziele"
+
+    def __str__(self):
+        return (
+            f"{self.lernziel.modulname} - {self.beschreibung} "
+            f"(KW {self.kalenderwoche}, {self.geplante_stunden} h)"
+        )

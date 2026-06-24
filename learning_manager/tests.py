@@ -3,7 +3,7 @@ from datetime import date
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Grobplanung, Lernziel
+from .models import Grobplanung, Lernziel, Zwischenziel
 
 
 class UC01RegressionTests(TestCase):
@@ -511,6 +511,34 @@ class GrobplanungModelRegressionTests(TestCase):
 
         self.assertIn("Softwaretechnik", str(grobplanung))
         self.assertIn("25", str(grobplanung))
+
+
+class ZwischenzielModelRegressionTests(TestCase):
+    def test_zwischenziel_can_be_assigned_to_a_lernziel(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 1 abschließen",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=8,
+            kalenderwoche=28,
+        )
+
+        self.assertEqual(zwischenziel.lernziel, lernziel)
+
+    def test_str_contains_description_and_calendar_week(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 1 abschließen",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=8,
+            kalenderwoche=28,
+        )
+
+        self.assertIn("Softwaretechnik", str(zwischenziel))
+        self.assertIn("Kapitel 1 abschließen", str(zwischenziel))
+        self.assertIn("28", str(zwischenziel))
 
 
 class AP04MonatsfelderRegressionTests(TestCase):
