@@ -327,6 +327,7 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, 'name="zieldatum"', html=False)
         self.assertContains(response, 'type="date"', html=False)
         self.assertContains(response, 'name="geplante_stunden"', html=False)
+        self.assertContains(response, 'name="status"', html=False)
         self.assertContains(response, "+ Zwischenziel speichern")
 
     def test_zwischenziel_form_uses_selected_lernziel_as_hidden_value(self):
@@ -642,6 +643,10 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.context["zwischenziel_form"]["beschreibung"].value(), "Kapitel 7 lesen")
         self.assertEqual(response.context["zwischenziel_form"]["zieldatum"].value(), date(2026, 6, 24))
         self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), 4)
+        self.assertEqual(
+            response.context["zwischenziel_form"]["status"].value(),
+            Zwischenziel.STATUS_OFFEN,
+        )
 
     def test_zwischenziel_mit_juni_zieldatum_erhaelt_korrekte_iso_kalenderwoche(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -841,7 +846,7 @@ class UC02PlanungRegressionTests(TestCase):
             html=False,
         )
 
-    def test_zwischenziel_statusformular_enthaelt_aktuellen_status_vorausgewaehlt(self):
+    def test_bearbeitungsformular_enthaelt_aktuellen_status_vorausgewaehlt(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -856,16 +861,18 @@ class UC02PlanungRegressionTests(TestCase):
             status=Zwischenziel.STATUS_IN_BEARBEITUNG,
         )
 
-        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
-
-        self.assertContains(response, f'name="zwischenziel_id" value="{zwischenziel.id}"', html=False)
-        self.assertContains(
-            response,
-            f'<option value="{Zwischenziel.STATUS_IN_BEARBEITUNG}" selected>In Bearbeitung</option>',
-            html=False,
+        response = self.client.get(
+            reverse("planung"),
+            {"lernziel": lernziel.id, "bearbeiten": zwischenziel.id},
         )
 
-    def test_zwischenziel_status_kann_auf_in_bearbeitung_geaendert_werden(self):
+        self.assertContains(response, f'name="zwischenziel_id" value="{zwischenziel.id}"', html=False)
+        self.assertEqual(
+            response.context["zwischenziel_form"]["status"].value(),
+            Zwischenziel.STATUS_IN_BEARBEITUNG,
+        )
+
+    def test_zwischenziel_status_kann_im_bearbeitungsformular_auf_in_bearbeitung_geaendert_werden(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -880,20 +887,23 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         response = self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
         })
 
         self.assertRedirects(
             response,
-            f"{reverse('planung')}?lernziel={lernziel.id}&zwischenziel_status_gespeichert=1",
+            f"{reverse('planung')}?lernziel={lernziel.id}&zwischenziel_aktualisiert=1",
         )
         zwischenziel.refresh_from_db()
         self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_IN_BEARBEITUNG)
 
-    def test_zwischenziel_status_kann_auf_erreicht_geaendert_werden(self):
+    def test_zwischenziel_status_kann_im_bearbeitungsformular_auf_erreicht_geaendert_werden(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -908,16 +918,19 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": Zwischenziel.STATUS_ERREICHT,
         })
 
         zwischenziel.refresh_from_db()
         self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_ERREICHT)
 
-    def test_zwischenziel_status_kann_auf_abgeschlossen_geaendert_werden(self):
+    def test_zwischenziel_status_kann_im_bearbeitungsformular_auf_abgeschlossen_geaendert_werden(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -932,9 +945,12 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": Zwischenziel.STATUS_ABGESCHLOSSEN,
         })
 
@@ -960,13 +976,16 @@ class UC02PlanungRegressionTests(TestCase):
 
         self.assertContains(response, 'data-status="erreicht"', html=False)
         self.assertContains(response, 'class="status-badge status-erreicht"', html=False)
-        self.assertContains(
-            response,
-            f'<option value="{Zwischenziel.STATUS_ERREICHT}" selected>Erreicht</option>',
-            html=False,
+        bearbeitungs_response = self.client.get(
+            reverse("planung"),
+            {"lernziel": lernziel.id, "bearbeiten": zwischenziel.id},
+        )
+        self.assertEqual(
+            bearbeitungs_response.context["zwischenziel_form"]["status"].value(),
+            Zwischenziel.STATUS_ERREICHT,
         )
 
-    def test_erfolgsmeldung_erscheint_nach_zwischenziel_statusaenderung(self):
+    def test_erfolgsmeldung_erscheint_nach_statusaenderung_im_bearbeitungsformular(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -981,20 +1000,23 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
         })
 
         response = self.client.get(
             reverse("planung"),
-            {"lernziel": lernziel.id, "zwischenziel_status_gespeichert": "1"},
+            {"lernziel": lernziel.id, "zwischenziel_aktualisiert": "1"},
         )
 
-        self.assertContains(response, "Zwischenzielstatus wurde gespeichert.")
+        self.assertContains(response, "Zwischenziel wurde aktualisiert.")
 
-    def test_zwischenziel_statusaenderung_erzeugt_keine_duplikate(self):
+    def test_statusaenderung_im_bearbeitungsformular_erzeugt_keine_duplikate(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -1009,15 +1031,18 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
         })
 
         self.assertEqual(Zwischenziel.objects.count(), 1)
 
-    def test_zwischenziel_statusaenderung_behaelt_lernzielzuordnung_bei(self):
+    def test_statusaenderung_im_bearbeitungsformular_behaelt_lernzielzuordnung_bei(self):
         urspruengliches_lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -1037,9 +1062,12 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": urspruengliches_lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": Zwischenziel.STATUS_ABGESCHLOSSEN,
         })
 
@@ -1047,7 +1075,7 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(zwischenziel.lernziel, urspruengliches_lernziel)
         self.assertNotEqual(zwischenziel.lernziel, anderes_lernziel)
 
-    def test_ungueltiger_zwischenzielstatus_wird_abgewiesen_und_bestehender_status_bleibt(self):
+    def test_ungueltiger_status_im_bearbeitungsformular_wird_abgewiesen_und_status_bleibt_unveraendert(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
             workload=120,
@@ -1063,13 +1091,16 @@ class UC02PlanungRegressionTests(TestCase):
         )
 
         response = self.client.post(reverse("planung"), data={
-            "formular_typ": "zwischenziel_status",
+            "formular_typ": "zwischenziel_bearbeiten",
             "zwischenziel_lernziel_id": lernziel.id,
             "zwischenziel_id": zwischenziel.id,
+            "beschreibung": zwischenziel.beschreibung,
+            "zieldatum": zwischenziel.zieldatum.isoformat(),
+            "geplante_stunden": zwischenziel.geplante_stunden,
             "status": "ungueltig",
         })
 
-        self.assertRedirects(response, f"{reverse('planung')}?lernziel={lernziel.id}")
+        self.assertEqual(response.status_code, 200)
         zwischenziel.refresh_from_db()
         self.assertEqual(zwischenziel.status, Zwischenziel.STATUS_ERREICHT)
 

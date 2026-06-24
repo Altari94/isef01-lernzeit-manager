@@ -102,12 +102,22 @@ class ZwischenzielForm(forms.ModelForm):
         }),
     )
 
+    status = forms.ChoiceField(
+        required=False,
+        choices=Zwischenziel.STATUS_CHOICES,
+        initial=Zwischenziel.STATUS_OFFEN,
+        widget=forms.Select(attrs={
+            "class": "form-select",
+        }),
+    )
+
     class Meta:
         model = Zwischenziel
         fields = [
             "beschreibung",
             "zieldatum",
             "geplante_stunden",
+            "status",
         ]
 
     def clean_geplante_stunden(self):
@@ -117,3 +127,6 @@ class ZwischenzielForm(forms.ModelForm):
             raise forms.ValidationError("Die geplanten Stunden müssen größer als 0 sein.")
 
         return geplante_stunden
+
+    def clean_status(self):
+        return self.cleaned_data.get("status") or Zwischenziel.STATUS_OFFEN
