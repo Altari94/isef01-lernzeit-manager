@@ -157,6 +157,23 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, 'value="15"', html=False)
         self.assertContains(response, "Verplant: 35 h / 120 h")
 
+    def test_existing_planning_is_loaded_into_month_fields(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 1, 1),
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=12)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=18)
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="monat-jan"', html=False)
+        self.assertContains(response, 'value="12"', html=False)
+        self.assertContains(response, 'id="monat-feb"', html=False)
+        self.assertContains(response, 'value="18"', html=False)
+
     def test_success_message_is_shown_after_saving_grobplanung(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 
@@ -193,6 +210,32 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Grobplanung.objects.filter(lernziel=lernziel).count(), 0)
         self.assertContains(response, "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein.")
+        self.assertContains(response, 'value="-5"', html=False)
+
+    def test_invalid_change_keeps_existing_database_values_unchanged(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 1, 1),
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+
+        response = self.client.post(reverse("planung"), data={
+            "lernziel_id": lernziel.id,
+            "jan": -5,
+            "feb": 15,
+            "maer": 20,
+            "apr": 20,
+            "mai": 20,
+            "jun": 20,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Grobplanung.objects.filter(lernziel=lernziel).count(), 1)
+        self.assertEqual(
+            Grobplanung.objects.get(lernziel=lernziel, monat="Jan 2026").geplante_stunden,
+            10,
+        )
         self.assertContains(response, 'value="-5"', html=False)
 
     def test_non_numeric_month_values_are_rejected(self):
@@ -357,6 +400,51 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Verplant: 150 h / 120 h")
         self.assertContains(response, "überplant")
+
+    def test_changed_month_values_are_updated_after_saving(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 1, 1),
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=15)
+
+        response = self.client.post(reverse("planung"), data={
+            "lernziel_id": lernziel.id,
+            "jan": 30,
+            "feb": 25,
+            "maer": 20,
+            "apr": 20,
+            "mai": 10,
+            "jun": 5,
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            Grobplanung.objects.get(lernziel=lernziel, monat="Jan 2026").geplante_stunden,
+            30,
+        )
+        self.assertEqual(
+            Grobplanung.objects.get(lernziel=lernziel, monat="Feb 2026").geplante_stunden,
+            25,
+        )
+
+    def test_without_saving_existing_data_remains_unchanged(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 1, 1),
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            Grobplanung.objects.get(lernziel=lernziel, monat="Jan 2026").geplante_stunden,
+            10,
+        )
 
 
 class GrobplanungModelRegressionTests(TestCase):

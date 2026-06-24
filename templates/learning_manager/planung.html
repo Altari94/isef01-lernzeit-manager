@@ -35,7 +35,7 @@
             </h2>
             <p>
                 {% if ausgewaehltes_lernziel %}
-                    Verplant: {{ verplante_stunden }} h / {{ workload }} h · {{ planungsstatus }}
+                    Verplant: {{ verplante_stunden }} h / {{ workload }} h{% if planungsstatus %} · {{ planungsstatus }}{% endif %}
                 {% else %}
                     Stunden für sechs Monate erfassen
                 {% endif %}
