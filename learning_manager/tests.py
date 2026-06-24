@@ -222,6 +222,98 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(Zwischenziel.objects.count(), 1)
         self.assertEqual(Zwischenziel.objects.get().beschreibung, "Kapitel 7 lesen")
 
+    def test_fehlende_lernziel_id_wird_abgewiesen(self):
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "2026-07-10",
+            "geplante_stunden": 4,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Bitte wähle ein gültiges Lernziel aus.")
+
+    def test_ungueltige_lernziel_id_wird_abgewiesen(self):
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": 999999,
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "2026-07-10",
+            "geplante_stunden": 4,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Bitte wähle ein gültiges Lernziel aus.")
+
+    def test_fehlende_beschreibung_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "beschreibung": "",
+            "zieldatum": "2026-07-10",
+            "geplante_stunden": 4,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Bitte gib eine Beschreibung ein.")
+        self.assertEqual(response.context["zwischenziel_form"]["zieldatum"].value(), "2026-07-10")
+        self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), "4")
+
+    def test_fehlendes_zieldatum_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "",
+            "geplante_stunden": 4,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Bitte gib ein Zieldatum ein.")
+        self.assertEqual(response.context["zwischenziel_form"]["beschreibung"].value(), "Kapitel 7 lesen")
+        self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), "4")
+
+    def test_geplante_stunden_null_wird_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "2026-07-10",
+            "geplante_stunden": 0,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Die geplanten Stunden müssen größer als 0 sein.")
+        self.assertEqual(response.context["zwischenziel_form"]["beschreibung"].value(), "Kapitel 7 lesen")
+        self.assertEqual(response.context["zwischenziel_form"]["zieldatum"].value(), "2026-07-10")
+
+    def test_negative_geplante_stunden_werden_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "2026-07-10",
+            "geplante_stunden": -2,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Die geplanten Stunden müssen größer als 0 sein.")
+        self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), "-2")
+
     def test_zwischenziel_mit_juni_zieldatum_erhaelt_korrekte_iso_kalenderwoche(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
         zieldatum = date(2026, 6, 24)

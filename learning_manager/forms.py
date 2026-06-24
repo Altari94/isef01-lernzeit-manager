@@ -67,6 +67,10 @@ class LernzielForm(forms.ModelForm):
 
 class ZwischenzielForm(forms.ModelForm):
     beschreibung = forms.CharField(
+        required=True,
+        error_messages={
+            "required": "Bitte gib eine Beschreibung ein.",
+        },
         widget=forms.TextInput(attrs={
             "class": "form-control",
             "placeholder": "z. B. Kapitel 7 lesen",
@@ -74,6 +78,10 @@ class ZwischenzielForm(forms.ModelForm):
     )
 
     zieldatum = forms.DateField(
+        required=True,
+        error_messages={
+            "required": "Bitte gib ein Zieldatum ein.",
+        },
         widget=forms.DateInput(attrs={
             "class": "form-control",
             "type": "date",
@@ -81,6 +89,11 @@ class ZwischenzielForm(forms.ModelForm):
     )
 
     geplante_stunden = forms.IntegerField(
+        required=True,
+        error_messages={
+            "required": "Bitte gib geplante Stunden an.",
+            "invalid": "Bitte gib eine gültige Zahl ein.",
+        },
         widget=forms.NumberInput(attrs={
             "class": "form-control",
             "placeholder": "z. B. 4",
@@ -96,3 +109,11 @@ class ZwischenzielForm(forms.ModelForm):
             "zieldatum",
             "geplante_stunden",
         ]
+
+    def clean_geplante_stunden(self):
+        geplante_stunden = self.cleaned_data.get("geplante_stunden")
+
+        if geplante_stunden is not None and geplante_stunden <= 0:
+            raise forms.ValidationError("Die geplanten Stunden müssen größer als 0 sein.")
+
+        return geplante_stunden

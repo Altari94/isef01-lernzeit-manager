@@ -137,7 +137,7 @@ def planung(request):
                 ausgewaehltes_lernziel = Lernziel.objects.get(pk=int(ausgewaehlte_id))
             except (Lernziel.DoesNotExist, TypeError, ValueError):
                 ausgewaehltes_lernziel = None
-                planung_fehler = "Bitte wähle ein gültiges Lernziel aus."
+                zwischenziel_form.add_error(None, "Bitte wähle ein gültiges Lernziel aus.")
 
             if ausgewaehltes_lernziel and zwischenziel_form.is_valid():
                 zwischenziel = zwischenziel_form.save(commit=False)
@@ -257,7 +257,8 @@ def planung(request):
         }
         for monatseintrag in planungsmonate
     ]
-    zwischenziel_form = ZwischenzielForm()
+    if request.method != "POST" or request.POST.get("formular_typ") != "zwischenziel":
+        zwischenziel_form = ZwischenzielForm()
 
     return render(
         request,
