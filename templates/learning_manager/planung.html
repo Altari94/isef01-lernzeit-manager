@@ -99,14 +99,41 @@
             <div class="card planung-subcard detailplanung-card">
                 <h2>Detailplanung - {{ detailplanung_monatstitel }}</h2>
 
+                {% if zwischenziel_aktualisiert %}
+                    <div class="alert alert-success" role="alert">
+                        Zwischenziel wurde aktualisiert.
+                    </div>
+                {% endif %}
+
                 <div class="detail-cards">
                     {% for karte in detailplanung_karten %}
                         <div class="detail-card{% if not karte.zwischenziele %} detail-card-placeholder{% endif %}">
                             <span class="detail-card-week">KW {{ karte.kalenderwoche }}</span>
                             {% if karte.zwischenziele %}
-                                {% for zwischenziel in karte.zwischenziele %}
-                                    <strong>{{ zwischenziel.beschreibung }}</strong>
-                                    <p>{{ zwischenziel.geplante_stunden }} h geplant</p>
+                                {% for eintrag in karte.zwischenziele %}
+                                    <form method="post" class="mb-3">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="formular_typ" value="zwischenziel_bearbeiten">
+                                        <input type="hidden" name="zwischenziel_lernziel_id" value="{{ ausgewaehltes_lernziel.id }}">
+                                        <input type="hidden" name="zwischenziel_id" value="{{ eintrag.zwischenziel.id }}">
+
+                                        <strong>{{ eintrag.form.beschreibung.value }}</strong>
+                                        <p>{{ eintrag.form.geplante_stunden.value }} h geplant</p>
+
+                                        <div class="mb-2">
+                                            {{ eintrag.form.beschreibung }}
+                                            {{ eintrag.form.beschreibung.errors }}
+                                        </div>
+                                        <div class="mb-2">
+                                            {{ eintrag.form.zieldatum }}
+                                            {{ eintrag.form.zieldatum.errors }}
+                                        </div>
+                                        <div class="mb-2">
+                                            {{ eintrag.form.geplante_stunden }}
+                                            {{ eintrag.form.geplante_stunden.errors }}
+                                        </div>
+                                        <button type="submit" class="save-goal-button">Änderungen speichern</button>
+                                    </form>
                                 {% endfor %}
                             {% else %}
                                 <strong>+ Ziel hinzufügen</strong>

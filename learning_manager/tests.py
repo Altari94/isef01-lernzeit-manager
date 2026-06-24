@@ -10,7 +10,7 @@ def detailplanung_beschreibungen_aus_context(response):
     beschreibungen = []
     for karte in response.context["detailplanung_karten"]:
         beschreibungen.extend(
-            zwischenziel.beschreibung for zwischenziel in karte["zwischenziele"]
+            eintrag["zwischenziel"].beschreibung for eintrag in karte["zwischenziele"]
         )
     return beschreibungen
 
@@ -313,6 +313,150 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(Zwischenziel.objects.count(), 0)
         self.assertContains(response, "Die geplanten Stunden müssen größer als 0 sein.")
         self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), "-2")
+
+    def test_bestehendes_zwischenziel_kann_geaendert_werden(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            f"edit_{zwischenziel.id}-beschreibung": "Kapitel 8 lesen",
+            f"edit_{zwischenziel.id}-zieldatum": "2026-06-25",
+            f"edit_{zwischenziel.id}-geplante_stunden": 6,
+        })
+
+        self.assertEqual(response.status_code, 302)
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.beschreibung, "Kapitel 8 lesen")
+
+    def test_geaenderte_werte_werden_nach_speichern_dauerhaft_uebernommen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            f"edit_{zwischenziel.id}-beschreibung": "Kapitel 8 lesen",
+            f"edit_{zwischenziel.id}-zieldatum": "2026-06-25",
+            f"edit_{zwischenziel.id}-geplante_stunden": 6,
+        })
+
+        aktualisiert = Zwischenziel.objects.get(pk=zwischenziel.id)
+        self.assertEqual(aktualisiert.beschreibung, "Kapitel 8 lesen")
+        self.assertEqual(aktualisiert.zieldatum, date(2026, 6, 25))
+        self.assertEqual(aktualisiert.geplante_stunden, 6)
+
+    def test_beim_bearbeiten_entsteht_kein_duplikat(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            f"edit_{zwischenziel.id}-beschreibung": "Kapitel 8 lesen",
+            f"edit_{zwischenziel.id}-zieldatum": "2026-06-25",
+            f"edit_{zwischenziel.id}-geplante_stunden": 6,
+        })
+
+        self.assertEqual(Zwischenziel.objects.count(), 1)
+
+    def test_bei_geaendertem_zieldatum_wird_die_kalenderwoche_neu_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+        neues_datum = date(2026, 7, 10)
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            f"edit_{zwischenziel.id}-beschreibung": "Kapitel 8 lesen",
+            f"edit_{zwischenziel.id}-zieldatum": neues_datum.isoformat(),
+            f"edit_{zwischenziel.id}-geplante_stunden": 6,
+        })
+
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.kalenderwoche, neues_datum.isocalendar().week)
+
+    def test_bei_ungueltiger_aenderung_bleiben_alte_daten_unveraendert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            f"edit_{zwischenziel.id}-beschreibung": "",
+            f"edit_{zwischenziel.id}-zieldatum": "2026-07-10",
+            f"edit_{zwischenziel.id}-geplante_stunden": 0,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.beschreibung, "Kapitel 7 lesen")
+        self.assertEqual(zwischenziel.zieldatum, date(2026, 6, 24))
+        self.assertEqual(zwischenziel.geplante_stunden, 4)
+
+    def test_zwischenziel_bleibt_dem_urspruenglichen_lernziel_zugeordnet(self):
+        urspruengliches_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        anderes_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=urspruengliches_lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": urspruengliches_lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            f"edit_{zwischenziel.id}-beschreibung": "Kapitel 8 lesen",
+            f"edit_{zwischenziel.id}-zieldatum": "2026-06-25",
+            f"edit_{zwischenziel.id}-geplante_stunden": 6,
+        })
+
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.lernziel, urspruengliches_lernziel)
+        self.assertNotEqual(zwischenziel.lernziel, anderes_lernziel)
 
     def test_zwischenziel_mit_juni_zieldatum_erhaelt_korrekte_iso_kalenderwoche(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
