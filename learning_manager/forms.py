@@ -1,5 +1,5 @@
 from django import forms
-from .models import Lernziel
+from .models import Lernziel, Zwischenziel
 
 
 class LernzielForm(forms.ModelForm):
@@ -63,3 +63,36 @@ class LernzielForm(forms.ModelForm):
             raise forms.ValidationError("Der Workload muss größer als 0 sein.")
 
         return workload
+
+
+class ZwischenzielForm(forms.ModelForm):
+    beschreibung = forms.CharField(
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "z. B. Kapitel 7 lesen",
+        }),
+    )
+
+    zieldatum = forms.DateField(
+        widget=forms.DateInput(attrs={
+            "class": "form-control",
+            "type": "date",
+        }),
+    )
+
+    geplante_stunden = forms.IntegerField(
+        widget=forms.NumberInput(attrs={
+            "class": "form-control",
+            "placeholder": "z. B. 4",
+            "min": "0",
+            "step": "1",
+        }),
+    )
+
+    class Meta:
+        model = Zwischenziel
+        fields = [
+            "beschreibung",
+            "zieldatum",
+            "geplante_stunden",
+        ]

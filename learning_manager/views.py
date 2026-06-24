@@ -3,7 +3,7 @@ from datetime import date
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from .forms import LernzielForm
+from .forms import LernzielForm, ZwischenzielForm
 from .models import Grobplanung, Lernziel
 
 
@@ -195,6 +195,7 @@ def planung(request):
         }
         for monatseintrag in planungsmonate
     ]
+    zwischenziel_form = ZwischenzielForm()
 
     return render(
         request,
@@ -208,5 +209,6 @@ def planung(request):
             "workload": workload,
             "planungsstatus": planungsstatus,
             "planung_fehler": planung_fehler,
+            "zwischenziel_form": zwischenziel_form,
         },
     )

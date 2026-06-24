@@ -127,38 +127,35 @@
             <div class="card planung-subcard zwischenziel-card">
                 <h2>Neues Zwischenziel</h2>
 
-                <form>
+                <form method="get">
+                    <input type="hidden" name="zwischenziel_lernziel_id" value="{% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.id }}{% endif %}">
+
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="beschreibung">Beschreibung</label>
-                            <input id="beschreibung" type="text" class="form-control" placeholder="z. B. Kapitel 7 lesen">
+                            <label class="form-label" for="{{ zwischenziel_form.beschreibung.id_for_label }}">Beschreibung</label>
+                            {{ zwischenziel_form.beschreibung }}
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="zieldatum">Zieldatum</label>
-                            <input id="zieldatum" type="text" class="form-control" placeholder="">
+                            <label class="form-label" for="{{ zwischenziel_form.zieldatum.id_for_label }}">Zieldatum</label>
+                            {{ zwischenziel_form.zieldatum }}
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="lernziel">Lernziel</label>
-                            <input
-                                id="lernziel"
-                                type="text"
-                                class="form-control"
-                                value="{% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.modulname }}{% endif %}"
-                                placeholder="Kein Lernziel ausgewählt"
-                                readonly
-                            >
+                            <span class="form-label d-block">Lernziel</span>
+                            <div id="zwischenziel-lernziel" class="form-control" aria-live="polite">
+                                {% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.modulname }}{% else %}Kein Lernziel ausgewählt{% endif %}
+                            </div>
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="stunden">Geplante Stunden</label>
-                            <input id="stunden" type="text" class="form-control" placeholder="z. B. 4">
+                            <label class="form-label" for="{{ zwischenziel_form.geplante_stunden.id_for_label }}">Geplante Stunden</label>
+                            {{ zwischenziel_form.geplante_stunden }}
                         </div>
                     </div>
 
                     <div class="actions">
-                        <button type="button" class="save-goal-button">+ Zwischenziel speichern</button>
+                        <button type="submit" class="save-goal-button">+ Zwischenziel speichern</button>
                     </div>
                 </form>
             </div>

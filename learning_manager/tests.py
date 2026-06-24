@@ -175,6 +175,29 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, 'id="monat-feb"', html=False)
         self.assertContains(response, 'value="18"', html=False)
 
+    def test_planung_page_contains_zwischenziel_form_fields(self):
+        response = self.client.get(reverse("planung"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="beschreibung"', html=False)
+        self.assertContains(response, 'name="zieldatum"', html=False)
+        self.assertContains(response, 'type="date"', html=False)
+        self.assertContains(response, 'name="geplante_stunden"', html=False)
+        self.assertContains(response, "+ Zwischenziel speichern")
+
+    def test_zwischenziel_form_uses_selected_lernziel_as_hidden_value(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("planung"), {"lernziel": lernziel.id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'name="zwischenziel_lernziel_id" value="{lernziel.id}"',
+            html=False,
+        )
+        self.assertContains(response, lernziel.modulname)
+
     def test_success_message_is_shown_after_saving_grobplanung(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 
