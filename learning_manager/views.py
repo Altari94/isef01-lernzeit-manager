@@ -84,6 +84,8 @@ def planung(request):
     workload = None
     planungsstatus = None
     planungsmonate = ermittle_planungsmonate(None)
+    planung_fehler = None
+    monatswerte = {feldname: 0 for feldname in PLANUNGSFELDER}
 
     if request.method == "POST":
         ausgewaehlte_id = request.POST.get("lernziel_id")
@@ -92,21 +94,46 @@ def planung(request):
             ausgewaehltes_lernziel = Lernziel.objects.get(pk=int(ausgewaehlte_id))
         except (Lernziel.DoesNotExist, TypeError, ValueError):
             ausgewaehltes_lernziel = None
+            planung_fehler = "Bitte wähle ein gültiges Lernziel aus."
 
         if ausgewaehltes_lernziel:
             planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
+            validierte_monatswerte = []
+
             for monatseintrag in planungsmonate:
-                stundenwert = request.POST.get(monatseintrag["feldname"])
-                if stundenwert == "":
-                    stundenwert = 0
+                feldname = monatseintrag["feldname"]
+                roher_wert = request.POST.get(feldname, "")
+                if roher_wert == "":
+                    roher_wert = "0"
 
-                Grobplanung.objects.update_or_create(
-                    lernziel=ausgewaehltes_lernziel,
-                    monat=monatseintrag["speicherwert"],
-                    defaults={"geplante_stunden": int(stundenwert)},
-                )
+                monatswerte[feldname] = roher_wert
 
-            return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&gespeichert=1")
+                try:
+                    stundenwert = int(roher_wert)
+                except (TypeError, ValueError):
+                    planung_fehler = "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein."
+                    continue
+
+                if stundenwert < 0:
+                    planung_fehler = "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein."
+                    continue
+
+                validierte_monatswerte.append((monatseintrag["speicherwert"], stundenwert))
+
+            if planung_fehler is None:
+                for speicherwert, stundenwert in validierte_monatswerte:
+                    Grobplanung.objects.update_or_create(
+                        lernziel=ausgewaehltes_lernziel,
+                        monat=speicherwert,
+                        defaults={"geplante_stunden": stundenwert},
+                    )
+
+                return redirect(f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&gespeichert=1")
+
+        if ausgewaehltes_lernziel is None:
+            for feldname in PLANUNGSFELDER:
+                roher_wert = request.POST.get(feldname, "")
+                monatswerte[feldname] = roher_wert if roher_wert != "" else "0"
 
     if lernziele_liste:
         if ausgewaehlte_id:
@@ -120,9 +147,8 @@ def planung(request):
         else:
             ausgewaehltes_lernziel = lernziele_liste[0]
 
-    monatswerte = {feldname: 0 for feldname in PLANUNGSFELDER}
     monatskarten = []
-    if ausgewaehltes_lernziel:
+    if ausgewaehltes_lernziel and planung_fehler is None:
         planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
         workload = ausgewaehltes_lernziel.workload
         gespeicherte_grobplanungen = {
@@ -142,6 +168,9 @@ def planung(request):
             planungsstatus = "offen"
         else:
             planungsstatus = "überplant"
+    elif ausgewaehltes_lernziel:
+        planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
+        workload = ausgewaehltes_lernziel.workload
 
     monatskarten = [
         {
@@ -163,5 +192,6 @@ def planung(request):
             "verplante_stunden": verplante_stunden,
             "workload": workload,
             "planungsstatus": planungsstatus,
+            "planung_fehler": planung_fehler,
         },
     )

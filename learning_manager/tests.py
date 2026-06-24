@@ -177,6 +177,71 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Grobplanung wurde gespeichert.")
 
+    def test_negative_month_values_are_rejected(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "lernziel_id": lernziel.id,
+            "jan": -5,
+            "feb": 15,
+            "maer": 20,
+            "apr": 20,
+            "mai": 20,
+            "jun": 20,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Grobplanung.objects.filter(lernziel=lernziel).count(), 0)
+        self.assertContains(response, "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein.")
+        self.assertContains(response, 'value="-5"', html=False)
+
+    def test_non_numeric_month_values_are_rejected(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "lernziel_id": lernziel.id,
+            "jan": "abc",
+            "feb": 15,
+            "maer": 20,
+            "apr": 20,
+            "mai": 20,
+            "jun": 20,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Grobplanung.objects.filter(lernziel=lernziel).count(), 0)
+        self.assertContains(response, "Bitte gib für alle Monate gültige Stundenwerte ab 0 ein.")
+        self.assertContains(response, 'value="abc"', html=False)
+
+    def test_missing_lernziel_id_is_rejected(self):
+        response = self.client.post(reverse("planung"), data={
+            "jan": 20,
+            "feb": 15,
+            "maer": 20,
+            "apr": 20,
+            "mai": 20,
+            "jun": 20,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Grobplanung.objects.count(), 0)
+        self.assertContains(response, "Bitte wähle ein gültiges Lernziel aus.")
+
+    def test_invalid_lernziel_id_is_rejected(self):
+        response = self.client.post(reverse("planung"), data={
+            "lernziel_id": 999999,
+            "jan": 20,
+            "feb": 15,
+            "maer": 20,
+            "apr": 20,
+            "mai": 20,
+            "jun": 20,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Grobplanung.objects.count(), 0)
+        self.assertContains(response, "Bitte wähle ein gültiges Lernziel aus.")
+
     def test_lernziel_without_grobplanung_shows_zero_in_all_fields(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 

@@ -60,6 +60,12 @@
             </script>
         {% endif %}
 
+        {% if planung_fehler %}
+            <div class="alert alert-danger" role="alert">
+                {{ planung_fehler }}
+            </div>
+        {% endif %}
+
         <form method="post" class="planung-month-form">
             {% csrf_token %}
             {% if ausgewaehltes_lernziel %}
