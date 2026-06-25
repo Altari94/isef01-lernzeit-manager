@@ -3,233 +3,6 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<style>
-    .dashboard-layout {
-        margin-top: 30px;
-        display: grid;
-        gap: 20px;
-    }
-
-    .dashboard-reminder {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 16px 18px;
-        background: #f8deda;
-        border: 1px solid #f2beb5;
-        border-radius: 16px;
-        color: #ff4f1f;
-    }
-
-    .dashboard-reminder-icon {
-        font-size: 16px;
-        line-height: 1;
-        flex-shrink: 0;
-    }
-
-    .dashboard-reminder-text {
-        font-size: 14px;
-    }
-
-    .dashboard-reminder-close {
-        margin-left: auto;
-        border: 0;
-        padding: 0;
-        background: transparent;
-        color: #7d7a8f;
-        font-size: 24px;
-        line-height: 1;
-        font-weight: 300;
-        box-shadow: none;
-        transform: none;
-    }
-
-    .dashboard-reminder-close:hover,
-    .dashboard-reminder-close:focus-visible {
-        background: transparent;
-        color: #60607a;
-        box-shadow: none;
-        transform: none;
-    }
-
-    .dashboard-metrics {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 16px;
-    }
-
-    .dashboard-metric-card {
-        min-height: 128px !important;
-        padding: 20px 26px 22px !important;
-        border-width: 2px !important;
-    }
-
-    .dashboard-metric-card h2,
-    .dashboard-panel h2,
-    .dashboard-sessions-card h2 {
-        margin: 0 0 10px;
-        font-size: 13px;
-        letter-spacing: 0.1em;
-        color: #7d8398;
-    }
-
-    .dashboard-metric-card-blue {
-        border-color: #61a2ea !important;
-    }
-
-    .dashboard-metric-card-dark {
-        border-color: #243861 !important;
-    }
-
-    .dashboard-metric-card-green {
-        border-color: #37a05f !important;
-    }
-
-    .dashboard-metric-card-orange {
-        border-color: #ff5a1f !important;
-    }
-
-    .dashboard-metric-value {
-        margin: 0;
-        font-size: 3.1rem;
-        line-height: 1;
-        font-weight: 500;
-        color: #20345e;
-    }
-
-    .dashboard-metric-detail {
-        margin: 8px 0 0;
-        font-size: 14px;
-        color: #727a90;
-    }
-
-    .dashboard-panels {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-        gap: 20px;
-    }
-
-    .dashboard-panel {
-        min-height: 342px !important;
-        padding: 26px 28px 24px !important;
-    }
-
-    .dashboard-sessions-card {
-        min-height: auto !important;
-        padding: 24px 28px 26px !important;
-    }
-
-    .dashboard-progress-list,
-    .dashboard-session-list {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .dashboard-progress-row,
-    .dashboard-session-row {
-        display: grid !important;
-        align-items: center;
-        gap: 16px;
-        padding: 14px 0;
-        border-bottom: 1px solid #ece2ca;
-    }
-
-    .dashboard-progress-row {
-        grid-template-columns: minmax(180px, 1fr) minmax(0, 1fr) auto;
-    }
-
-    .dashboard-session-row {
-        grid-template-columns: minmax(220px, 1fr) auto auto;
-    }
-
-    .dashboard-progress-row:last-child,
-    .dashboard-session-row:last-child,
-    .dashboard-goal-item:last-child {
-        border-bottom: 0;
-    }
-
-    .dashboard-progress-label,
-    .dashboard-session-title {
-        font-size: 1rem;
-        color: #17294d;
-        font-weight: 500;
-    }
-
-    .dashboard-progress-value,
-    .dashboard-session-time {
-        color: #6d768e;
-        font-size: 14px;
-    }
-
-    .dashboard-progress-placeholder {
-        color: #727a90;
-        font-size: 14px;
-        text-align: left;
-    }
-
-    .dashboard-goal-item {
-        grid-template-columns: auto 1fr;
-        gap: 14px;
-        padding: 14px 0;
-    }
-
-    .dashboard-goal-meta {
-        margin: 5px 0 0;
-        color: #727a90;
-        font-size: 14px;
-    }
-
-    .dashboard-placeholder-badge {
-        background: #f7e6aa;
-        color: #9c7f1c;
-        border: 0;
-        min-width: 52px;
-        text-align: center;
-    }
-
-    .dashboard-session-duration {
-        color: #20345e;
-        font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-    }
-
-    @media (max-width: 1280px) {
-        .dashboard-metrics {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        }
-    }
-
-    @media (max-width: 900px) {
-        .dashboard-panels {
-            grid-template-columns: 1fr !important;
-        }
-
-        .dashboard-progress-row {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media (max-width: 680px) {
-        .dashboard-metrics {
-            grid-template-columns: 1fr !important;
-        }
-
-        .dashboard-session-row {
-            grid-template-columns: 1fr;
-        }
-
-        .dashboard-reminder {
-            flex-wrap: wrap;
-            align-items: flex-start;
-        }
-
-        .dashboard-reminder-close {
-            margin-left: 0;
-        }
-    }
-</style>
-
 <section class="page-header">
     <h1>Dashboard</h1>
     <p>Sommersemester 2026 - Woche --</p>
@@ -275,10 +48,12 @@
             {% if lernziele %}
                 <div class="dashboard-progress-list">
                     {% for lernziel in lernziele %}
-                        <div class="dashboard-progress-row">
+                        <div class="dashboard-progress-row" data-testid="dashboard-progress-row">
                             <span class="dashboard-progress-label">{{ lernziel.modulname }}</span>
-                            <span class="dashboard-progress-placeholder">Noch keine Daten</span>
-                            <span class="dashboard-progress-value">- %</span>
+                            <div class="progress dashboard-progress-bar" role="progressbar" aria-label="Fortschritt {{ lernziel.modulname }}" aria-valuenow="{{ lernziel.fortschritt_prozent|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar dashboard-progress-bar-fill" style="width: {{ lernziel.fortschritt_prozent }}%;"></div>
+                            </div>
+                            <span class="dashboard-progress-value">{{ lernziel.fortschritt_prozent_anzeige }}</span>
                         </div>
                     {% endfor %}
                 </div>
@@ -293,21 +68,26 @@
             <h2>Aktuelle Lernziele</h2>
 
             {% if lernziele %}
-                <div class="goal-list">
+                <div class="goal-list dashboard-goal-list">
                     {% for lernziel in lernziele %}
-                        <div class="goal-item dashboard-goal-item">
-                            <span class="goal-marker goal-marker-incomplete"></span>
+                        <div class="goal-item dashboard-goal-list-item" data-testid="dashboard-goal-item">
+                            <span class="goal-marker {% if lernziel.status == lernziel.STATUS_ABGESCHLOSSEN or lernziel.status == lernziel.STATUS_ERREICHT %}goal-marker-complete{% else %}goal-marker-incomplete{% endif %}"></span>
 
                             <div class="goal-content">
-                                <div class="goal-headline">
-                                    <strong>{{ lernziel.modulname }}</strong>
-                                    <span class="status-badge dashboard-placeholder-badge">-</span>
+                                <div class="dashboard-goal-row-head">
+                                    <div>
+                                        <strong class="dashboard-goal-row-title">{{ lernziel.modulname }}</strong>
+                                    </div>
+                                    <span class="status-badge status-{{ lernziel.status }}" data-status="{{ lernziel.status }}">
+                                        {{ lernziel.get_status_display }}
+                                    </span>
                                 </div>
 
-                                <p class="dashboard-goal-meta">Geplante Lernzeit: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</p>
-                                <p class="dashboard-goal-meta">Erfasste Lernzeit: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</p>
-                                <p class="dashboard-goal-meta">Fortschritt: {{ lernziel.fortschritt_prozent_anzeige }}</p>
-                                <p class="dashboard-goal-meta">Status: -</p>
+                                <div class="dashboard-goal-metrics-inline">
+                                    <span class="dashboard-goal-meta">Geplante Lernzeit: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
+                                    <span class="dashboard-goal-meta">Erfasste Lernzeit: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                    <span class="dashboard-goal-meta">Fortschritt: {{ lernziel.fortschritt_prozent_anzeige }}</span>
+                                </div>
                             </div>
                         </div>
                     {% endfor %}

@@ -254,9 +254,8 @@ class AP01DashboardRegressionTests(TestCase):
 
         self.assertContains(response, "Geplante Lernzeit: 0 h")
         self.assertContains(response, "Erfasste Lernzeit: 0.00 h")
-        self.assertContains(response, "Fortschritt: 0.00 %")
-        self.assertContains(response, "Status: -")
-        self.assertNotContains(response, "Erreicht")
+        self.assertContains(response, "0.00 %")
+        self.assertContains(response, "Erreicht")
 
     def test_dashboard_uses_mockup_sections_with_placeholder_content(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -478,7 +477,7 @@ class AP04FortschrittRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, "Fortschritt: 25.00 %")
+        self.assertContains(response, "25.00 %")
 
     def test_verschiedene_lernziele_erhalten_jeweils_ihren_eigenen_fortschrittswert(self):
         erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -509,6 +508,90 @@ class AP04FortschrittRegressionTests(TestCase):
             lernziele_aus_context["Datenbanken"].fortschritt_prozent_anzeige,
             "75.00 %",
         )
+
+
+class AP05FortschrittsbalkenRegressionTests(TestCase):
+    def test_fuer_jedes_lernziel_wird_ein_fortschrittsbalken_dargestellt(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Jan 2026", geplante_stunden=4)
+        Grobplanung.objects.create(lernziel=zweites_lernziel, monat="Jan 2026", geplante_stunden=8)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-goal-item"', count=2, html=False)
+        self.assertContains(response, 'data-testid="dashboard-progress-row"', count=2, html=False)
+        self.assertContains(response, 'class="progress dashboard-progress-bar"', count=2, html=False)
+
+    def test_berechneter_prozentwert_wird_als_text_angezeigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "25.00 %")
+
+    def test_status_badge_wird_angezeigt(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-status="in_bearbeitung"', html=False)
+        self.assertContains(response, "In Bearbeitung")
+
+    def test_geplante_lernzeit_bleibt_sichtbar(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=18)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Geplante Lernzeit: 18 h")
+
+    def test_erfasste_lernzeit_bleibt_sichtbar(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 30, tzinfo=timezone.utc),
+            dauer_sekunden=5400,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Erfasste Lernzeit: 1.50 h")
+
+    def test_dashboard_rendert_alle_informationen_korrekt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=8)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Offen")
+        self.assertContains(response, "Geplante Lernzeit: 8 h")
+        self.assertContains(response, "Erfasste Lernzeit: 2.00 h")
+        self.assertContains(response, "Fortschritt: 25.00 %")
+        self.assertContains(response, 'class="progress dashboard-progress-bar"', html=False)
 
 
 class UC02PlanungRegressionTests(TestCase):
