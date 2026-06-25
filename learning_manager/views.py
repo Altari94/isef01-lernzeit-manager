@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import date
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from django.db.models import Sum
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -161,7 +162,17 @@ def lernziele(request):
 
 
 def dashboard(request):
-    lernziele_liste = Lernziel.objects.order_by("-erstellt_am")
+    lernziele_liste = list(
+        Lernziel.objects.annotate(
+            erfasste_lernzeit_sekunden=Sum("lernzeit_sessions__dauer_sekunden"),
+        ).order_by("-erstellt_am")
+    )
+
+    for lernziel in lernziele_liste:
+        gesamt_sekunden = lernziel.erfasste_lernzeit_sekunden or 0
+        lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
+        lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600
+        lernziel.erfasste_lernzeit_stunden_anzeige = f"{lernziel.erfasste_lernzeit_stunden:.2f} h"
 
     return render(
         request,

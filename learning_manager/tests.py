@@ -253,7 +253,7 @@ class AP01DashboardRegressionTests(TestCase):
         response = self.client.get(reverse("dashboard"))
 
         self.assertContains(response, "Geplante Lernzeit: Noch keine Daten")
-        self.assertContains(response, "Erfasste Lernzeit: Noch keine Daten")
+        self.assertContains(response, "Erfasste Lernzeit: 0.00 h")
         self.assertContains(response, "Fortschritt: -")
         self.assertContains(response, "Status: -")
         self.assertNotContains(response, "Erreicht")
@@ -270,6 +270,90 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertContains(response, "Fortschritt je Modul")
         self.assertContains(response, "Aktuelle Lernziele")
         self.assertContains(response, "Heutige Lernsitzungen")
+
+
+class AP02LernzeitRegressionTests(TestCase):
+    def test_lernzeit_session_wird_korrekt_einem_lernziel_zugeordnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        session = LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        self.assertEqual(session.lernziel, lernziel)
+        self.assertEqual(lernziel.lernzeit_sessions.count(), 1)
+
+    def test_mehrere_lernzeit_sessions_eines_lernziels_werden_korrekt_aufsummiert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 30, tzinfo=timezone.utc),
+            dauer_sekunden=1800,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+        lernziel_aus_context = response.context["lernziele"][0]
+
+        self.assertEqual(lernziel_aus_context.erfasste_lernzeit_sekunden, 5400)
+        self.assertEqual(lernziel_aus_context.erfasste_lernzeit_stunden, 1.5)
+        self.assertEqual(lernziel_aus_context.erfasste_lernzeit_stunden_anzeige, "1.50 h")
+
+    def test_lernziele_ohne_lernzeit_session_zeigen_null_stunden(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Erfasste Lernzeit: 0.00 h")
+
+    def test_berechnete_lernzeit_erscheint_im_dashboard(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Erfasste Lernzeit: 2.00 h")
+
+    def test_andere_lernziele_werden_nicht_in_die_berechnung_einbezogen(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        LernzeitSession.objects.create(
+            lernziel=erstes_lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=zweites_lernziel,
+            startzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 14, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+        lernziele_aus_context = {lernziel.modulname: lernziel for lernziel in response.context["lernziele"]}
+
+        self.assertEqual(
+            lernziele_aus_context["Softwaretechnik"].erfasste_lernzeit_stunden_anzeige,
+            "1.00 h",
+        )
+        self.assertEqual(
+            lernziele_aus_context["Datenbanken"].erfasste_lernzeit_stunden_anzeige,
+            "2.00 h",
+        )
 
 
 class UC02PlanungRegressionTests(TestCase):
