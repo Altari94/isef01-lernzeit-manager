@@ -177,6 +177,14 @@ def dashboard(request):
         lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
         lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600
         lernziel.erfasste_lernzeit_stunden_anzeige = f"{lernziel.erfasste_lernzeit_stunden:.2f} h"
+        if lernziel.geplante_lernzeit_stunden > 0:
+            lernziel.fortschritt_prozent = min(
+                (lernziel.erfasste_lernzeit_stunden / lernziel.geplante_lernzeit_stunden) * 100,
+                100,
+            )
+        else:
+            lernziel.fortschritt_prozent = 0
+        lernziel.fortschritt_prozent_anzeige = f"{lernziel.fortschritt_prozent:.2f} %"
 
     return render(
         request,

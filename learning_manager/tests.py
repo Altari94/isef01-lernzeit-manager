@@ -254,7 +254,7 @@ class AP01DashboardRegressionTests(TestCase):
 
         self.assertContains(response, "Geplante Lernzeit: 0 h")
         self.assertContains(response, "Erfasste Lernzeit: 0.00 h")
-        self.assertContains(response, "Fortschritt: -")
+        self.assertContains(response, "Fortschritt: 0.00 %")
         self.assertContains(response, "Status: -")
         self.assertNotContains(response, "Erreicht")
 
@@ -410,6 +410,104 @@ class AP03GeplanteLernzeitRegressionTests(TestCase):
         self.assertEqual(
             lernziele_aus_context["Datenbanken"].geplante_lernzeit_stunden_anzeige,
             "14 h",
+        )
+
+
+class AP04FortschrittRegressionTests(TestCase):
+    def test_fortschritt_wird_korrekt_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=8)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+        lernziel_aus_context = response.context["lernziele"][0]
+
+        self.assertEqual(lernziel_aus_context.fortschritt_prozent, 25)
+        self.assertEqual(lernziel_aus_context.fortschritt_prozent_anzeige, "25.00 %")
+
+    def test_fortschritt_betraegt_null_prozent_wenn_keine_lernzeit_erfasst_wurde(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.context["lernziele"][0].fortschritt_prozent_anzeige, "0.00 %")
+
+    def test_fortschritt_betraegt_null_prozent_wenn_keine_geplante_lernzeit_vorhanden_ist(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.context["lernziele"][0].fortschritt_prozent_anzeige, "0.00 %")
+
+    def test_fortschritt_wird_auf_hundert_prozent_begrenzt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=2)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 14, 0, tzinfo=timezone.utc),
+            dauer_sekunden=14400,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.context["lernziele"][0].fortschritt_prozent, 100)
+        self.assertEqual(response.context["lernziele"][0].fortschritt_prozent_anzeige, "100.00 %")
+
+    def test_berechneter_prozentwert_wird_im_dashboard_angezeigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Fortschritt: 25.00 %")
+
+    def test_verschiedene_lernziele_erhalten_jeweils_ihren_eigenen_fortschrittswert(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Jan 2026", geplante_stunden=8)
+        Grobplanung.objects.create(lernziel=zweites_lernziel, monat="Jan 2026", geplante_stunden=4)
+        LernzeitSession.objects.create(
+            lernziel=erstes_lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+        LernzeitSession.objects.create(
+            lernziel=zweites_lernziel,
+            startzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 15, 0, tzinfo=timezone.utc),
+            dauer_sekunden=10800,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+        lernziele_aus_context = {lernziel.modulname: lernziel for lernziel in response.context["lernziele"]}
+
+        self.assertEqual(
+            lernziele_aus_context["Softwaretechnik"].fortschritt_prozent_anzeige,
+            "25.00 %",
+        )
+        self.assertEqual(
+            lernziele_aus_context["Datenbanken"].fortschritt_prozent_anzeige,
+            "75.00 %",
         )
 
 
