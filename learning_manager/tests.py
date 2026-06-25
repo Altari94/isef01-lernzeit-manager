@@ -705,6 +705,122 @@ class AP06ZielstatusDashboardRegressionTests(TestCase):
         self.assertEqual(response.context["lernziele"][0].fortschritt_prozent_anzeige, "25.00 %")
 
 
+class AP07DashboardAktualisierungRegressionTests(TestCase):
+    def test_neue_lernzeit_veraendert_fortschritt_nach_reload(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+
+        erste_response = self.client.get(reverse("dashboard"))
+        self.assertEqual(erste_response.context["lernziele"][0].fortschritt_prozent_anzeige, "0.00 %")
+
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        zweite_response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(zweite_response, "Erfasste Lernzeit: 1.00 h")
+        self.assertEqual(zweite_response.context["lernziele"][0].fortschritt_prozent_anzeige, "25.00 %")
+
+    def test_aenderungen_der_grobplanung_werden_nach_reload_uebernommen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        grobplanung = Grobplanung.objects.create(
+            lernziel=lernziel,
+            monat="Jan 2026",
+            geplante_stunden=4,
+        )
+
+        erste_response = self.client.get(reverse("dashboard"))
+        self.assertContains(erste_response, "Geplante Lernzeit: 4 h")
+
+        grobplanung.geplante_stunden = 8
+        grobplanung.save(update_fields=["geplante_stunden"])
+        zweite_response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(zweite_response, "Geplante Lernzeit: 8 h")
+
+    def test_statusaenderungen_werden_nach_reload_uebernommen(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+
+        erste_response = self.client.get(reverse("dashboard"))
+        self.assertContains(erste_response, 'data-status="offen"', html=False)
+
+        lernziel.status = Lernziel.STATUS_ABGESCHLOSSEN
+        lernziel.save(update_fields=["status"])
+        zweite_response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(zweite_response, 'data-status="abgeschlossen"', html=False)
+        self.assertContains(zweite_response, "Abgeschlossen")
+
+    def test_fortschrittswert_wird_nach_aenderungen_korrekt_neu_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        grobplanung = Grobplanung.objects.create(
+            lernziel=lernziel,
+            monat="Jan 2026",
+            geplante_stunden=8,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        erste_response = self.client.get(reverse("dashboard"))
+        self.assertEqual(erste_response.context["lernziele"][0].fortschritt_prozent_anzeige, "25.00 %")
+
+        grobplanung.geplante_stunden = 4
+        grobplanung.save(update_fields=["geplante_stunden"])
+        zweite_response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(zweite_response.context["lernziele"][0].fortschritt_prozent_anzeige, "50.00 %")
+
+    def test_es_werden_keine_veralteten_dashboard_daten_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+        grobplanung = Grobplanung.objects.create(
+            lernziel=lernziel,
+            monat="Jan 2026",
+            geplante_stunden=10,
+        )
+
+        erste_response = self.client.get(reverse("dashboard"))
+        erstes_lernziel = erste_response.context["lernziele"][0]
+        self.assertEqual(erstes_lernziel.geplante_lernzeit_stunden_anzeige, "10 h")
+        self.assertEqual(erstes_lernziel.erfasste_lernzeit_stunden_anzeige, "0.00 h")
+        self.assertEqual(erstes_lernziel.fortschritt_prozent_anzeige, "0.00 %")
+        self.assertEqual(erstes_lernziel.status, Lernziel.STATUS_OFFEN)
+
+        grobplanung.geplante_stunden = 4
+        grobplanung.save(update_fields=["geplante_stunden"])
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        lernziel.status = Lernziel.STATUS_ERREICHT
+        lernziel.save(update_fields=["status"])
+
+        zweite_response = self.client.get(reverse("dashboard"))
+        zweites_lernziel = zweite_response.context["lernziele"][0]
+
+        self.assertEqual(zweites_lernziel.geplante_lernzeit_stunden_anzeige, "4 h")
+        self.assertEqual(zweites_lernziel.erfasste_lernzeit_stunden_anzeige, "1.00 h")
+        self.assertEqual(zweites_lernziel.fortschritt_prozent_anzeige, "25.00 %")
+        self.assertEqual(zweites_lernziel.status, Lernziel.STATUS_ERREICHT)
+        self.assertContains(zweite_response, 'data-status="erreicht"', html=False)
+
+
 class UC02PlanungRegressionTests(TestCase):
     def test_planung_page_loads_successfully(self):
         response = self.client.get(reverse("planung"))
