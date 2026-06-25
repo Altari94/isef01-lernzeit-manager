@@ -160,6 +160,18 @@ def lernziele(request):
     )
 
 
+def dashboard(request):
+    lernziele_liste = Lernziel.objects.order_by("-erstellt_am")
+
+    return render(
+        request,
+        "learning_manager/dashboard.html",
+        {
+            "lernziele": lernziele_liste,
+        },
+    )
+
+
 def lernzeit_speichern(request):
     if request.method != "POST":
         return redirect("lernziele")

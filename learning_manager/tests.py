@@ -201,6 +201,77 @@ class UC01RegressionTests(TestCase):
         self.assertEqual(lernziel.status, Lernziel.STATUS_ERREICHT)
 
 
+class AP01DashboardRegressionTests(TestCase):
+    def test_dashboard_is_reachable(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_dashboard_uses_correct_template(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertTemplateUsed(response, "learning_manager/dashboard.html")
+        self.assertTemplateUsed(response, "learning_manager/base.html")
+
+    def test_dashboard_loads_existing_lernziele(self):
+        aelteres_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        neueres_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertQuerySetEqual(
+            response.context["lernziele"],
+            [neueres_lernziel, aelteres_lernziel],
+            transform=lambda lernziel: lernziel,
+        )
+
+    def test_dashboard_shows_all_existing_lernziele(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, erstes_lernziel.modulname)
+        self.assertContains(response, zweites_lernziel.modulname)
+
+    def test_dashboard_can_be_reached_via_navigation(self):
+        response = self.client.get(reverse("lernziele"))
+
+        self.assertContains(
+            response,
+            f'href="{reverse("dashboard")}"',
+            html=False,
+        )
+
+    def test_dashboard_shows_placeholder_values_without_calculations(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Geplante Lernzeit: Noch keine Daten")
+        self.assertContains(response, "Erfasste Lernzeit: Noch keine Daten")
+        self.assertContains(response, "Fortschritt: -")
+        self.assertContains(response, "Status: -")
+        self.assertNotContains(response, "Erreicht")
+
+    def test_dashboard_uses_mockup_sections_with_placeholder_content(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Lernzeit diese Woche")
+        self.assertContains(response, "Aktive Lernziele")
+        self.assertContains(response, "Ø Zielerreichung")
+        self.assertContains(response, "Naechste Pruefung")
+        self.assertContains(response, "Fortschritt je Modul")
+        self.assertContains(response, "Aktuelle Lernziele")
+        self.assertContains(response, "Heutige Lernsitzungen")
+
+
 class UC02PlanungRegressionTests(TestCase):
     def test_planung_page_loads_successfully(self):
         response = self.client.get(reverse("planung"))

@@ -679,6 +679,176 @@ textarea {
     margin: 0;
 }
 
+.dashboard-layout {
+    margin-top: 32px;
+    display: grid;
+    gap: 20px;
+}
+
+.dashboard-reminder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fbe4e2;
+    color: #ff4a1f;
+    border: 1px solid #f4beb8;
+    border-radius: 16px;
+    padding: 16px 18px;
+}
+
+.dashboard-reminder-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    background: #ffd15c;
+    color: #17294d;
+    flex-shrink: 0;
+}
+
+.dashboard-reminder-close {
+    margin-left: auto;
+    background: transparent;
+    color: #7f7b8f;
+    padding: 0;
+    border-radius: 0;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.dashboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dashboard-metric-card,
+.dashboard-panel,
+.dashboard-sessions-card {
+    min-height: auto;
+}
+
+.dashboard-metric-card {
+    padding: 20px 24px 22px;
+}
+
+.dashboard-metric-card h2 {
+    margin-bottom: 8px;
+}
+
+.dashboard-metric-card-blue {
+    border: 2px solid #5a9be7;
+}
+
+.dashboard-metric-card-dark {
+    border: 2px solid #273b68;
+}
+
+.dashboard-metric-card-green {
+    border: 2px solid #3d9b5d;
+}
+
+.dashboard-metric-card-orange {
+    border: 2px solid #ff5b1f;
+}
+
+.dashboard-metric-value {
+    margin: 0;
+    font-size: clamp(2rem, 2.4vw, 3rem);
+    line-height: 1;
+    color: #17294d;
+}
+
+.dashboard-metric-detail {
+    margin: 8px 0 0;
+    color: #66708a;
+    font-size: 14px;
+}
+
+.dashboard-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.dashboard-panel {
+    padding-bottom: 26px;
+}
+
+.dashboard-progress-list,
+.dashboard-session-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-progress-row,
+.dashboard-session-row {
+    display: grid;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid #e1d7c2;
+}
+
+.dashboard-progress-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.dashboard-session-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.dashboard-progress-label,
+.dashboard-session-title {
+    font-size: 1.05rem;
+    color: #17294d;
+}
+
+.dashboard-progress-placeholder,
+.dashboard-session-time {
+    color: #66708a;
+    font-size: 14px;
+}
+
+.dashboard-session-duration {
+    color: #17294d;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-goal-item {
+    padding: 18px 0;
+}
+
+@media (max-width: 1100px) {
+    .dashboard-metrics,
+    .dashboard-panels {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    .dashboard-metrics,
+    .dashboard-panels,
+    .dashboard-progress-row,
+    .dashboard-session-row {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-reminder {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-reminder-close {
+        margin-left: 0;
+    }
+}
+
 .month-card strong {
     font-size: 2.15rem;
     font-weight: 500;

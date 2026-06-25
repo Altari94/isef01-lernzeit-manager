@@ -12,7 +12,7 @@
         <div class="brand">LernzeitManager</div>
 
         <nav>
-            <a href="#">Dashboard</a>
+            <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
             <a href="{% url 'lernziele' %}" class="{% if request.resolver_match.url_name == 'lernziele' %}active{% endif %}">Lernziele</a>
             <a href="{% url 'planung' %}" class="{% if request.resolver_match.url_name == 'planung' %}active{% endif %}">Planung</a>
             <a href="#">Auswertung</a>
