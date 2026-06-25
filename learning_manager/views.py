@@ -164,11 +164,15 @@ def lernziele(request):
 def dashboard(request):
     lernziele_liste = list(
         Lernziel.objects.annotate(
+            geplante_lernzeit_stunden=Sum("grobplanungen__geplante_stunden"),
             erfasste_lernzeit_sekunden=Sum("lernzeit_sessions__dauer_sekunden"),
         ).order_by("-erstellt_am")
     )
 
     for lernziel in lernziele_liste:
+        lernziel.geplante_lernzeit_stunden = lernziel.geplante_lernzeit_stunden or 0
+        lernziel.geplante_lernzeit_stunden_anzeige = f"{lernziel.geplante_lernzeit_stunden} h"
+
         gesamt_sekunden = lernziel.erfasste_lernzeit_sekunden or 0
         lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
         lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600

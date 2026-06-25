@@ -252,7 +252,7 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, "Geplante Lernzeit: Noch keine Daten")
+        self.assertContains(response, "Geplante Lernzeit: 0 h")
         self.assertContains(response, "Erfasste Lernzeit: 0.00 h")
         self.assertContains(response, "Fortschritt: -")
         self.assertContains(response, "Status: -")
@@ -353,6 +353,63 @@ class AP02LernzeitRegressionTests(TestCase):
         self.assertEqual(
             lernziele_aus_context["Datenbanken"].erfasste_lernzeit_stunden_anzeige,
             "2.00 h",
+        )
+
+
+class AP03GeplanteLernzeitRegressionTests(TestCase):
+    def test_geplante_lernstunden_werden_je_lernziel_korrekt_aufsummiert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=20)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=15)
+
+        response = self.client.get(reverse("dashboard"))
+        lernziel_aus_context = response.context["lernziele"][0]
+
+        self.assertEqual(lernziel_aus_context.geplante_lernzeit_stunden, 35)
+        self.assertEqual(lernziel_aus_context.geplante_lernzeit_stunden_anzeige, "35 h")
+
+    def test_mehrere_monate_der_grobplanung_werden_korrekt_beruecksichtigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=12)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Maer 2026", geplante_stunden=18)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.context["lernziele"][0].geplante_lernzeit_stunden, 40)
+
+    def test_lernziele_ohne_grobplanung_zeigen_null_stunden(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Geplante Lernzeit: 0 h")
+
+    def test_geplante_lernzeit_wird_im_dashboard_korrekt_angezeigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=24)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Geplante Lernzeit: 24 h")
+
+    def test_geplante_stunden_verschiedener_lernziele_werden_nicht_vermischt(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Jan 2026", geplante_stunden=20)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Feb 2026", geplante_stunden=5)
+        Grobplanung.objects.create(lernziel=zweites_lernziel, monat="Jan 2026", geplante_stunden=14)
+
+        response = self.client.get(reverse("dashboard"))
+        lernziele_aus_context = {lernziel.modulname: lernziel for lernziel in response.context["lernziele"]}
+
+        self.assertEqual(
+            lernziele_aus_context["Softwaretechnik"].geplante_lernzeit_stunden_anzeige,
+            "25 h",
+        )
+        self.assertEqual(
+            lernziele_aus_context["Datenbanken"].geplante_lernzeit_stunden_anzeige,
+            "14 h",
         )
 
 
