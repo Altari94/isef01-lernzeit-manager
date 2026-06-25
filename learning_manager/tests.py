@@ -594,6 +594,117 @@ class AP05FortschrittsbalkenRegressionTests(TestCase):
         self.assertContains(response, 'class="progress dashboard-progress-bar"', html=False)
 
 
+class AP06ZielstatusDashboardRegressionTests(TestCase):
+    def test_status_badge_wird_neben_fortschrittsbalken_angezeigt(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-progress-row"', html=False)
+        self.assertContains(response, 'class="progress dashboard-progress-bar"', html=False)
+        self.assertContains(response, 'data-status="in_bearbeitung"', html=False)
+        self.assertContains(response, "In Bearbeitung")
+
+    def test_alle_vier_statuswerte_werden_korrekt_dargestellt(self):
+        statuswerte = [
+            (Lernziel.STATUS_OFFEN, "Offen"),
+            (Lernziel.STATUS_IN_BEARBEITUNG, "In Bearbeitung"),
+            (Lernziel.STATUS_ERREICHT, "Erreicht"),
+            (Lernziel.STATUS_ABGESCHLOSSEN, "Abgeschlossen"),
+        ]
+
+        for index, (status, _) in enumerate(statuswerte, start=1):
+            Lernziel.objects.create(
+                modulname=f"Modul {index}",
+                workload=120,
+                status=status,
+            )
+
+        response = self.client.get(reverse("dashboard"))
+
+        for status, label in statuswerte:
+            self.assertContains(response, f'data-status="{status}"', html=False)
+            self.assertContains(response, label)
+
+    def test_vorhandene_statusklassen_werden_verwendet(self):
+        statuswerte = [
+            Lernziel.STATUS_OFFEN,
+            Lernziel.STATUS_IN_BEARBEITUNG,
+            Lernziel.STATUS_ERREICHT,
+            Lernziel.STATUS_ABGESCHLOSSEN,
+        ]
+
+        for index, status in enumerate(statuswerte, start=1):
+            Lernziel.objects.create(
+                modulname=f"Modul {index}",
+                workload=120,
+                status=status,
+            )
+
+        response = self.client.get(reverse("dashboard"))
+
+        for status in statuswerte:
+            self.assertContains(response, f"status-{status}", html=False)
+
+    def test_statusaenderung_wird_nach_reload_im_dashboard_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+
+        self.client.post(reverse("lernziele"), data={
+            "formular_typ": "status",
+            "lernziel_id": lernziel.id,
+            "status": Lernziel.STATUS_ERREICHT,
+        })
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-status="erreicht"', html=False)
+        self.assertContains(response, "Erreicht")
+
+    def test_fortschritt_und_status_werden_gemeinsam_dargestellt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "25.00 %")
+        self.assertContains(response, "In Bearbeitung")
+
+    def test_fortschrittsberechnung_bleibt_unveraendert(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_ABGESCHLOSSEN,
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=8)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.context["lernziele"][0].fortschritt_prozent_anzeige, "25.00 %")
+
+
 class UC02PlanungRegressionTests(TestCase):
     def test_planung_page_loads_successfully(self):
         response = self.client.get(reverse("planung"))
