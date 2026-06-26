@@ -2289,6 +2289,147 @@ class AP01DashboardRegressionTests(TestCase):
             texte,
         )
 
+    def test_neue_lernzeit_entfernt_inaktivitaets_erinnerung_nach_reload(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        erster_response = self.client.get(reverse("dashboard"))
+        self.assertContains(erster_response, "Du hast noch keine Lernzeit erfasst.")
+
+        startzeit = django_timezone.now() - timedelta(hours=2)
+        endzeit = startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=3600,
+        )
+
+        zweiter_response = self.client.get(reverse("dashboard"))
+
+        self.assertNotContains(zweiter_response, "Du hast noch keine Lernzeit erfasst.")
+        self.assertNotContains(zweiter_response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
+
+    def test_statusaenderung_von_offen_zu_erreicht_entfernt_status_erinnerung_nach_reload(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+
+        erster_response = self.client.get(reverse("dashboard"))
+        self.assertContains(erster_response, "Bearbeite dieses Lernziel weiter.")
+
+        lernziel.status = Lernziel.STATUS_ERREICHT
+        lernziel.save(update_fields=["status"])
+
+        zweiter_response = self.client.get(reverse("dashboard"))
+
+        self.assertNotContains(zweiter_response, "Bearbeite dieses Lernziel weiter.")
+        self.assertContains(zweiter_response, "Du hast noch keine Lernzeit erfasst.")
+
+    def test_neue_grobplanung_erzeugt_planungs_erinnerung_nach_reload(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        heute = django_timezone.localdate()
+        aktueller_monat = f"{['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][heute.month - 1]} {heute.year}"
+
+        erster_response = self.client.get(reverse("dashboard"))
+        self.assertNotContains(erster_response, "Lernzeit geplant.")
+
+        Grobplanung.objects.create(lernziel=lernziel, monat=aktueller_monat, geplante_stunden=10)
+
+        zweiter_response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(zweiter_response, "10 h Lernzeit geplant.")
+        self.assertContains(zweiter_response, "Plane dafür konkrete Lerneinheiten ein.")
+
+    def test_geaenderte_grobplanung_entfernt_planungs_erinnerung_nach_reload(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        heute = django_timezone.localdate()
+        aktueller_monat = f"{['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][heute.month - 1]} {heute.year}"
+        grobplanung = Grobplanung.objects.create(lernziel=lernziel, monat=aktueller_monat, geplante_stunden=10)
+
+        erster_response = self.client.get(reverse("dashboard"))
+        self.assertContains(erster_response, "10 h Lernzeit geplant.")
+
+        naechster_monat = heute.month + 1
+        naechstes_jahr = heute.year
+        if naechster_monat > 12:
+            naechster_monat = 1
+            naechstes_jahr += 1
+        monatsname = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][naechster_monat - 1]
+        grobplanung.monat = f"{monatsname} {naechstes_jahr}"
+        grobplanung.save(update_fields=["monat"])
+
+        zweiter_response = self.client.get(reverse("dashboard"))
+
+        self.assertNotContains(zweiter_response, "10 h Lernzeit geplant.")
+        self.assertNotContains(zweiter_response, "Plane dafür konkrete Lerneinheiten ein.")
+
+    def test_geaendertes_pruefungsdatum_aktualisiert_deadline_erinnerung_nach_reload(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+
+        erster_response = self.client.get(reverse("dashboard"))
+        self.assertContains(erster_response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+
+        lernziel.pruefungsdatum = django_timezone.localdate() + timedelta(days=14)
+        lernziel.save(update_fields=["pruefungsdatum"])
+
+        zweiter_response = self.client.get(reverse("dashboard"))
+
+        self.assertNotContains(zweiter_response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+
+    def test_mehrere_aenderungen_gleichzeitig_fuehren_zu_aktuell_priorisierter_erinnerungsliste(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+        startzeit = django_timezone.now() - timedelta(days=2)
+        endzeit = startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=3600,
+        )
+        heute = django_timezone.localdate()
+        aktueller_monat = f"{['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][heute.month - 1]} {heute.year}"
+        Grobplanung.objects.create(lernziel=lernziel, monat=aktueller_monat, geplante_stunden=8)
+
+        erster_response = self.client.get(reverse("dashboard"))
+        self.assertEqual(
+            [erinnerung["typ"] for erinnerung in erster_response.context["erinnerungen"]],
+            ["deadline", "inaktivitaet", "geplante_lernzeit", "offenes_lernziel"],
+        )
+
+        lernziel.status = Lernziel.STATUS_ERREICHT
+        lernziel.pruefungsdatum = django_timezone.localdate() + timedelta(days=20)
+        lernziel.save(update_fields=["status", "pruefungsdatum"])
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=django_timezone.now() - timedelta(hours=2),
+            endzeit=django_timezone.now() - timedelta(hours=1),
+            dauer_sekunden=3600,
+        )
+        Grobplanung.objects.filter(lernziel=lernziel, monat=aktueller_monat).update(geplante_stunden=5)
+
+        zweiter_response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(
+            [erinnerung["typ"] for erinnerung in zweiter_response.context["erinnerungen"]],
+            ["geplante_lernzeit"],
+        )
+        self.assertContains(zweiter_response, "5 h Lernzeit geplant.")
+        self.assertNotContains(zweiter_response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+        self.assertNotContains(zweiter_response, "Bearbeite dieses Lernziel weiter.")
+        self.assertNotContains(zweiter_response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
+        self.assertNotContains(zweiter_response, "Du hast noch keine Lernzeit erfasst.")
+
     def test_dashboard_shows_existing_uc06_sections(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 
