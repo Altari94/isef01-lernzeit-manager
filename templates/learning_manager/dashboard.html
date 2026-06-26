@@ -15,7 +15,7 @@
             {% for erinnerung in erinnerungen %}
                 <div class="alert alert-warning dashboard-reminder mb-0" role="alert" data-testid="dashboard-erinnerungen-alert">
                     <span class="dashboard-reminder-text">
-                        Erinnerung: Das Lernziel "{{ erinnerung.lernzielname }}" hat am {{ erinnerung.pruefungsdatum|date:"d.m.Y" }} eine Prüfung. Bitte plane jetzt gezielt deine Vorbereitung ein.
+                        {{ erinnerung.text }}
                     </span>
                 </div>
             {% endfor %}

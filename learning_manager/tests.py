@@ -1900,8 +1900,8 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', html=False)
-        self.assertContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, "Softwaretechnik")
         self.assertContains(response, pruefungsdatum.strftime("%d.%m.%Y"))
         self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
 
@@ -1921,9 +1921,9 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
-        self.assertContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
-        self.assertContains(response, 'Das Lernziel "Datenbanken"', html=False)
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=4, html=False)
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Datenbanken")
         self.assertContains(response, erstes_pruefungsdatum.strftime("%d.%m.%Y"))
         self.assertContains(response, zweites_pruefungsdatum.strftime("%d.%m.%Y"))
 
@@ -1936,16 +1936,105 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
-        self.assertNotContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
+        self.assertNotContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+        self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
 
     def test_lernziel_ohne_pruefungsdatum_zeigt_keine_erinnerung(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 
         response = self.client.get(reverse("dashboard"))
 
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Status")
+        self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
+        self.assertNotContains(response, "Aktuell liegen keine Erinnerungen vor.")
+
+    def test_lernziel_mit_status_offen_zeigt_erinnerung(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Offen")
+        self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
+
+    def test_lernziel_mit_status_in_bearbeitung_zeigt_erinnerung(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(
+            response,
+            "In Bearbeitung",
+        )
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
+
+    def test_lernziel_mit_status_erreicht_zeigt_keine_status_erinnerung(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_ERREICHT,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
         self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
-        self.assertNotContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
+        self.assertNotContains(response, "Bearbeite dieses Lernziel weiter.")
+
+    def test_lernziel_mit_status_abgeschlossen_zeigt_keine_status_erinnerung(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_ABGESCHLOSSEN,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+        self.assertNotContains(response, "Bearbeite dieses Lernziel weiter.")
+
+    def test_mehrere_offene_lernziele_werden_als_mehrere_erinnerungen_angezeigt(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+        )
+        Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Datenbanken")
+        self.assertContains(response, "Offen")
+        self.assertContains(response, "In Bearbeitung")
+
+    def test_deadline_erinnerungen_bleiben_neben_status_erinnerungen_erhalten(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+        self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
 
     def test_dashboard_shows_existing_uc06_sections(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)

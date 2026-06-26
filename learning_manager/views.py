@@ -59,8 +59,21 @@ def dashboard(request):
         if lernziel.pruefungsdatum and heute <= lernziel.pruefungsdatum <= deadline_grenze:
             erinnerungen.append(
                 {
-                    "lernzielname": lernziel.modulname,
-                    "pruefungsdatum": lernziel.pruefungsdatum,
+                    "text": (
+                        f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat am '
+                        f'{lernziel.pruefungsdatum.strftime("%d.%m.%Y")} eine Prüfung. '
+                        "Bitte plane jetzt gezielt deine Vorbereitung ein."
+                    ),
+                }
+            )
+
+        if lernziel.status in {Lernziel.STATUS_OFFEN, Lernziel.STATUS_IN_BEARBEITUNG}:
+            erinnerungen.append(
+                {
+                    "text": (
+                        f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat den Status '
+                        f'"{lernziel.get_status_display()}". Bearbeite dieses Lernziel weiter.'
+                    ),
                 }
             )
 
