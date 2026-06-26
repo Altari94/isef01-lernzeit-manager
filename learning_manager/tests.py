@@ -2456,7 +2456,7 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertNotContains(zweiter_response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
         self.assertNotContains(zweiter_response, "Du hast noch keine Lernzeit erfasst.")
 
-    def test_dashboard_shows_existing_uc06_sections(self):
+    def test_dashboard_shows_uc06_sections_and_marks_future_extensions(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 
         response = self.client.get(reverse("dashboard"))
@@ -2465,9 +2465,11 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertContains(response, "Aktive Lernziele")
         self.assertContains(response, "Ø Zielerreichung")
         self.assertContains(response, "Naechste Pruefung")
+        self.assertContains(response, "Platzhalter - zukuenftige Erweiterung", count=5)
         self.assertContains(response, "Fortschritt je Modul")
         self.assertContains(response, "Aktuelle Lernziele")
         self.assertContains(response, "Heutige Lernsitzungen")
+        self.assertNotContains(response, "Noch keine Daten")
 
     def test_dashboard_shows_calculated_goal_metrics_and_progress(self):
         lernziel = Lernziel.objects.create(
@@ -2554,6 +2556,7 @@ class AP01AuswertungRegressionTests(TestCase):
         self.assertContains(response, "Zielerreichung")
         self.assertContains(response, "Meilensteine")
         self.assertContains(response, "Streak")
+        self.assertContains(response, "Platzhalter", count=5)
 
     def test_auswertung_contains_soll_ist_und_lernzielbereiche(self):
         response = self.client.get(reverse("auswertung"))
@@ -2561,9 +2564,10 @@ class AP01AuswertungRegressionTests(TestCase):
         self.assertContains(response, 'data-testid="auswertung-soll-ist-bereich"', html=False)
         self.assertContains(response, "Soll / Ist-Vergleich")
         self.assertContains(response, 'data-testid="auswertung-meilensteine-bereich"', html=False)
-        self.assertContains(response, "Lernzieluebersicht")
+        self.assertContains(response, "Meilensteine")
+        self.assertContains(response, 'data-testid="auswertung-meilensteine-platzhalter"', html=False)
         self.assertContains(response, 'data-testid="auswertung-modul-bereich"', html=False)
-        self.assertContains(response, "Lernzeit je Modul")
+        self.assertContains(response, "Lernzeit je Lernziel")
 
 
 class AP02SollIstRegressionTests(TestCase):
@@ -2703,7 +2707,6 @@ class AP02SollIstRegressionTests(TestCase):
 
         response = self.client.get(reverse("auswertung"))
 
-        self.assertContains(response, 'data-testid="auswertung-lernziel-item"', html=False)
         self.assertContains(response, "Softwaretechnik")
         self.assertContains(response, "Soll: 18 h")
         self.assertContains(response, "Ist: 2.50 h")
@@ -2843,8 +2846,6 @@ class AP03AbweichungRegressionTests(TestCase):
 
         response = self.client.get(reverse("auswertung"))
 
-        self.assertContains(response, 'data-testid="auswertung-abweichung-stunden"', html=False)
-        self.assertContains(response, 'data-testid="auswertung-abweichung-prozent"', html=False)
         self.assertContains(response, "Abweichung: -6.00 h")
         self.assertContains(response, "-75.00 %")
 
@@ -2909,6 +2910,31 @@ class AP04SollIstChartRegressionTests(TestCase):
         chart_daten = response.context["auswertung_chart_daten"]
         self.assertEqual(chart_daten["soll_stunden"], [0])
         self.assertEqual(chart_daten["ist_stunden"], [0.0])
+
+    def test_rechte_balken_visualisierung_wird_dynamisch_aus_ist_werten_abgeleitet(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        LernzeitSession.objects.create(
+            lernziel=erstes_lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=zweites_lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 13, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        lernziele_nach_name = {
+            lernziel.modulname: lernziel for lernziel in response.context["auswertung_lernziele"]
+        }
+        self.assertEqual(lernziele_nach_name["Softwaretechnik"].erfasste_lernzeit_balkenbreite, 50)
+        self.assertEqual(lernziele_nach_name["Datenbanken"].erfasste_lernzeit_balkenbreite, 100)
+        self.assertContains(response, 'data-testid="auswertung-modul-bar-fill"', count=2, html=False)
 
     def test_mehrere_lernziele_werden_korrekt_visualisiert(self):
         erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -3053,9 +3079,7 @@ class AP05PlanungsstandRegressionTests(TestCase):
 
         response = self.client.get(reverse("auswertung"))
 
-        self.assertContains(response, 'data-testid="auswertung-planungsstand-badge"', html=False)
         self.assertContains(response, 'data-testid="auswertung-detail-planungsstand"', html=False)
-        self.assertContains(response, 'data-planungsstand="hinter_planung"', html=False)
         self.assertContains(response, "Hinter Planung")
         self.assertContains(response, "bg-warning text-dark")
 
@@ -3087,25 +3111,8 @@ class AP05PlanungsstandRegressionTests(TestCase):
         self.assertNotContains(response, "Ueber Planung")
 
 
-class AP06HandlungsempfehlungRegressionTests(TestCase):
-    def test_empfehlung_im_plan_wird_korrekt_erzeugt(self):
-        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
-        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=2)
-        LernzeitSession.objects.create(
-            lernziel=lernziel,
-            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
-            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
-            dauer_sekunden=7200,
-        )
-
-        response = self.client.get(reverse("auswertung"))
-
-        self.assertEqual(
-            response.context["auswertung_lernziele"][0].handlungsempfehlung,
-            "Planung eingehalten. Behalte deinen Lernrhythmus bei.",
-        )
-
-    def test_empfehlung_hinter_planung_wird_korrekt_erzeugt(self):
+class AP06PrototypUmfangRegressionTests(TestCase):
+    def test_auswertung_erzeugt_keine_handlungsempfehlungen(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
         Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=5)
         LernzeitSession.objects.create(
@@ -3117,107 +3124,10 @@ class AP06HandlungsempfehlungRegressionTests(TestCase):
 
         response = self.client.get(reverse("auswertung"))
 
-        self.assertEqual(
-            response.context["auswertung_lernziele"][0].handlungsempfehlung,
-            "Du liegst hinter deiner Planung. Plane zusaetzliche Lernzeit ein oder passe deine Planung an.",
-        )
-
-    def test_empfehlung_ueber_planung_wird_korrekt_erzeugt(self):
-        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
-        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=1)
-        LernzeitSession.objects.create(
-            lernziel=lernziel,
-            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
-            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
-            dauer_sekunden=7200,
-        )
-
-        response = self.client.get(reverse("auswertung"))
-
-        self.assertEqual(
-            response.context["auswertung_lernziele"][0].handlungsempfehlung,
-            "Du hast mehr Lernzeit als geplant erfasst. Pruefe, ob du deine Planung anpassen moechtest.",
-        )
-
-    def test_empfehlung_keine_planung_wird_korrekt_erzeugt(self):
-        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
-
-        response = self.client.get(reverse("auswertung"))
-
-        self.assertEqual(
-            response.context["auswertung_lernziele"][0].handlungsempfehlung,
-            "Fuer dieses Lernziel liegt noch keine Planung vor. Erstelle zunaechst eine Grobplanung.",
-        )
-
-    def test_mehrere_lernziele_erhalten_unterschiedliche_empfehlungen(self):
-        im_plan = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
-        hinter_planung = Lernziel.objects.create(modulname="Datenbanken", workload=90)
-        ueber_planung = Lernziel.objects.create(modulname="Projektmanagement", workload=60)
-        keine_planung = Lernziel.objects.create(modulname="Wirtschaftsrecht", workload=30)
-
-        Grobplanung.objects.create(lernziel=im_plan, monat="Jan 2026", geplante_stunden=2)
-        Grobplanung.objects.create(lernziel=hinter_planung, monat="Jan 2026", geplante_stunden=4)
-        Grobplanung.objects.create(lernziel=ueber_planung, monat="Jan 2026", geplante_stunden=1)
-
-        LernzeitSession.objects.create(
-            lernziel=im_plan,
-            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
-            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
-            dauer_sekunden=7200,
-        )
-        LernzeitSession.objects.create(
-            lernziel=hinter_planung,
-            startzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
-            endzeit=datetime(2026, 6, 24, 13, 0, tzinfo=timezone.utc),
-            dauer_sekunden=3600,
-        )
-        LernzeitSession.objects.create(
-            lernziel=ueber_planung,
-            startzeit=datetime(2026, 6, 24, 14, 0, tzinfo=timezone.utc),
-            endzeit=datetime(2026, 6, 24, 16, 30, tzinfo=timezone.utc),
-            dauer_sekunden=9000,
-        )
-
-        response = self.client.get(reverse("auswertung"))
-
-        lernziele_nach_name = {
-            lernziel.modulname: lernziel for lernziel in response.context["auswertung_lernziele"]
-        }
-        self.assertEqual(
-            lernziele_nach_name["Softwaretechnik"].handlungsempfehlung,
-            "Planung eingehalten. Behalte deinen Lernrhythmus bei.",
-        )
-        self.assertEqual(
-            lernziele_nach_name["Datenbanken"].handlungsempfehlung,
-            "Du liegst hinter deiner Planung. Plane zusaetzliche Lernzeit ein oder passe deine Planung an.",
-        )
-        self.assertEqual(
-            lernziele_nach_name["Projektmanagement"].handlungsempfehlung,
-            "Du hast mehr Lernzeit als geplant erfasst. Pruefe, ob du deine Planung anpassen moechtest.",
-        )
-        self.assertEqual(
-            lernziele_nach_name["Wirtschaftsrecht"].handlungsempfehlung,
-            "Fuer dieses Lernziel liegt noch keine Planung vor. Erstelle zunaechst eine Grobplanung.",
-        )
-
-    def test_empfehlungen_werden_korrekt_im_template_dargestellt(self):
-        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
-        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=5)
-        LernzeitSession.objects.create(
-            lernziel=lernziel,
-            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
-            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
-            dauer_sekunden=3600,
-        )
-
-        response = self.client.get(reverse("auswertung"))
-
-        self.assertContains(response, 'data-testid="auswertung-handlungsempfehlung"', html=False)
-        self.assertContains(response, 'data-testid="auswertung-detail-empfehlung"', html=False)
-        self.assertContains(
-            response,
-            "Du liegst hinter deiner Planung. Plane zusaetzliche Lernzeit ein oder passe deine Planung an.",
-        )
+        self.assertFalse(hasattr(response.context["auswertung_lernziele"][0], "handlungsempfehlung"))
+        self.assertNotContains(response, "Handlungsempfehlung")
+        self.assertNotContains(response, "Plane zusaetzliche Lernzeit ein")
+        self.assertNotContains(response, "Pruefe, ob du deine Planung anpassen moechtest.")
 
     def test_es_erfolgt_keine_automatische_aenderung_von_planungsdaten(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -3264,10 +3174,7 @@ class AP07AutomatischeAktualisierungRegressionTests(TestCase):
         self.assertEqual(zweites_lernziel.abweichung_stunden_anzeige, "-1.00 h")
         self.assertEqual(zweites_lernziel.abweichung_prozent_anzeige, "-25.00 %")
         self.assertEqual(zweites_lernziel.planungsstand_anzeige, "Hinter Planung")
-        self.assertEqual(
-            zweites_lernziel.handlungsempfehlung,
-            "Du liegst hinter deiner Planung. Plane zusaetzliche Lernzeit ein oder passe deine Planung an.",
-        )
+        self.assertFalse(hasattr(zweites_lernziel, "handlungsempfehlung"))
 
     def test_geaenderte_grobplanung_aktualisiert_auswertungswerte_nach_reload(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -3294,10 +3201,7 @@ class AP07AutomatischeAktualisierungRegressionTests(TestCase):
         self.assertEqual(zweites_lernziel.abweichung_stunden_anzeige, "+0.00 h")
         self.assertEqual(zweites_lernziel.abweichung_prozent_anzeige, "+0.00 %")
         self.assertEqual(zweites_lernziel.planungsstand_anzeige, "Im Plan")
-        self.assertEqual(
-            zweites_lernziel.handlungsempfehlung,
-            "Planung eingehalten. Behalte deinen Lernrhythmus bei.",
-        )
+        self.assertFalse(hasattr(zweites_lernziel, "handlungsempfehlung"))
 
     def test_statusaenderung_wird_nach_reload_in_auswertung_uebernommen(self):
         lernziel = Lernziel.objects.create(
@@ -3314,16 +3218,14 @@ class AP07AutomatischeAktualisierungRegressionTests(TestCase):
         )
 
         erster_response = self.client.get(reverse("auswertung"))
-        self.assertContains(erster_response, "Offen")
         self.assertContains(erster_response, "Im Plan")
 
         lernziel.status = Lernziel.STATUS_ABGESCHLOSSEN
         lernziel.save(update_fields=["status"])
 
         zweiter_response = self.client.get(reverse("auswertung"))
-        self.assertContains(zweiter_response, "Abgeschlossen")
         self.assertContains(zweiter_response, "Im Plan")
-        self.assertContains(zweiter_response, "Planung eingehalten. Behalte deinen Lernrhythmus bei.")
+        self.assertNotContains(zweiter_response, "Planung eingehalten. Behalte deinen Lernrhythmus bei.")
 
     def test_chart_daten_werden_nach_reload_automatisch_aktualisiert(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -3385,7 +3287,6 @@ class AP07AutomatischeAktualisierungRegressionTests(TestCase):
         self.assertEqual(erstes_lernziel.geplante_lernzeit_stunden, 8)
         self.assertEqual(erstes_lernziel.erfasste_lernzeit_stunden_anzeige, "1.00 h")
         self.assertEqual(erstes_lernziel.planungsstand_anzeige, "Hinter Planung")
-        self.assertContains(erster_response, "Offen")
 
         grobplanung.geplante_stunden = 2
         grobplanung.save(update_fields=["geplante_stunden"])
@@ -3405,11 +3306,7 @@ class AP07AutomatischeAktualisierungRegressionTests(TestCase):
         self.assertEqual(zweites_lernziel.abweichung_stunden_anzeige, "+1.00 h")
         self.assertEqual(zweites_lernziel.abweichung_prozent_anzeige, "+50.00 %")
         self.assertEqual(zweites_lernziel.planungsstand_anzeige, "Ueber Planung")
-        self.assertEqual(
-            zweites_lernziel.handlungsempfehlung,
-            "Du hast mehr Lernzeit als geplant erfasst. Pruefe, ob du deine Planung anpassen moechtest.",
-        )
-        self.assertContains(zweiter_response, "Erreicht")
+        self.assertFalse(hasattr(zweites_lernziel, "handlungsempfehlung"))
         self.assertEqual(zweiter_response.context["auswertung_chart_daten"]["soll_stunden"], [2])
         self.assertEqual(zweiter_response.context["auswertung_chart_daten"]["ist_stunden"], [3.0])
         self.assertContains(zweiter_response, "3.00 h")

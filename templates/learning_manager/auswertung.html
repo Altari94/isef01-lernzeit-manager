@@ -47,46 +47,12 @@
         <div class="col-12 col-lg-6">
             <section class="card auswertung-panel" data-testid="auswertung-meilensteine-bereich" aria-labelledby="auswertung-meilensteine-heading">
                 <div class="card-body">
-                    <h2 id="auswertung-meilensteine-heading" class="auswertung-panel-title">Lernzieluebersicht</h2>
-                    <p class="auswertung-panel-subtitle">Soll- und Ist-Lernzeit je Lernziel auf Basis vorhandener Grobplanungen und LernzeitSessions.</p>
+                    <h2 id="auswertung-meilensteine-heading" class="auswertung-panel-title">Meilensteine</h2>
+                    <p class="auswertung-panel-subtitle">Platzhalter - zukuenftige Erweiterung</p>
 
-                    {% if auswertung_lernziele %}
-                        <div class="auswertung-placeholder-grid">
-                            {% for lernziel in auswertung_lernziele %}
-                                <article class="auswertung-placeholder-item" data-testid="auswertung-lernziel-item">
-                                    <span class="auswertung-placeholder-marker"></span>
-                                    <div class="auswertung-placeholder-copy">
-                                        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-                                            <h3 class="auswertung-placeholder-heading mb-0">{{ lernziel.modulname }}</h3>
-                                            <span
-                                                class="badge rounded-pill {{ lernziel.planungsstand_badge }}"
-                                                data-testid="auswertung-planungsstand-badge"
-                                                data-planungsstand="{{ lernziel.planungsstand }}"
-                                            >
-                                                {{ lernziel.planungsstand_anzeige }}
-                                            </span>
-                                        </div>
-                                        <p class="auswertung-placeholder-text">
-                                            Soll: <span data-testid="auswertung-sollwert">{{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
-                                            · Ist: <span data-testid="auswertung-istwert">{{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
-                                        </p>
-                                        <p class="auswertung-placeholder-text">
-                                            Abweichung: <span data-testid="auswertung-abweichung-stunden">{{ lernziel.abweichung_stunden_anzeige }}</span>
-                                            · Prozent: <span data-testid="auswertung-abweichung-prozent">{{ lernziel.abweichung_prozent_anzeige }}</span>
-                                        </p>
-                                        <p class="auswertung-placeholder-text" data-testid="auswertung-handlungsempfehlung">
-                                            {{ lernziel.handlungsempfehlung }}
-                                        </p>
-                                    </div>
-                                    <span class="auswertung-timeline-date">{{ lernziel.get_status_display }}</span>
-                                </article>
-                            {% endfor %}
-                        </div>
-                    {% else %}
-                        <div class="empty-state">
-                            Noch keine Lernziele vorhanden.
-                        </div>
-                    {% endif %}
+                    <div class="empty-state" data-testid="auswertung-meilensteine-platzhalter">
+                        Platzhalter - zukuenftige Erweiterung
+                    </div>
                 </div>
             </section>
         </div>
@@ -94,8 +60,8 @@
         <div class="col-12 col-lg-6">
             <section class="card auswertung-panel" data-testid="auswertung-modul-bereich" aria-labelledby="auswertung-modul-heading">
                 <div class="card-body">
-                    <h2 id="auswertung-modul-heading" class="auswertung-panel-title">Lernzeit je Modul</h2>
-                    <p class="auswertung-panel-subtitle">Textuelle Gegenueberstellung der geplanten und erfassten Lernzeit pro Lernziel.</p>
+                    <h2 id="auswertung-modul-heading" class="auswertung-panel-title">Lernzeit je Lernziel</h2>
+                    <p class="auswertung-panel-subtitle">Erfasste Lernzeit mit kompakten Soll-/Ist-Daten und Planungsstand je Lernziel.</p>
 
                     {% if auswertung_lernziele %}
                         <div class="auswertung-bar-list">
@@ -123,9 +89,6 @@
                                             <span class="auswertung-bar-hours">Ist: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
                                             <span class="auswertung-bar-hours">Abweichung: {{ lernziel.abweichung_stunden_anzeige }} ({{ lernziel.abweichung_prozent_anzeige }})</span>
                                         </div>
-                                        <span class="auswertung-bar-hours auswertung-bar-recommendation" data-testid="auswertung-detail-empfehlung">
-                                            {{ lernziel.handlungsempfehlung }}
-                                        </span>
                                     </div>
                                 </div>
                             {% endfor %}

@@ -930,10 +930,18 @@ textarea:focus {
     line-height: 1;
 }
 
+.page .dashboard-placeholder-value {
+    color: #8a92a7;
+}
+
 .page .dashboard-metric-detail {
     margin: 8px 0 0;
     color: #66708a;
     font-size: 14px;
+}
+
+.page .dashboard-placeholder-note {
+    padding-top: 4px;
 }
 
 .page .dashboard-panels {
@@ -1264,11 +1272,6 @@ textarea:focus {
     font-size: 0.95rem;
     font-weight: 500;
     white-space: nowrap;
-}
-
-.auswertung-bar-recommendation {
-    display: block;
-    max-width: 48ch;
 }
 
 .auswertung-bar-track {

@@ -143,24 +143,22 @@ def auswertung(request):
         {
             "titel": "Zielerreichung",
             "wert": "-- %",
-            "detail": "Platzhalter fuer den spaeteren Soll-/Ist-Fortschritt.",
+            "detail": "Platzhalter - zukuenftige Erweiterung",
             "akzentklasse": "auswertung-kpi-card-info",
         },
         {
             "titel": "Meilensteine",
             "wert": "-- / --",
-            "detail": "Platzhalter fuer den Status offener und abgeschlossener Meilensteine.",
+            "detail": "Platzhalter - zukuenftige Erweiterung",
             "akzentklasse": "auswertung-kpi-card-success",
         },
         {
             "titel": "Streak",
             "wert": "-- d",
-            "detail": "Platzhalter fuer aufeinanderfolgende Lerntage.",
+            "detail": "Platzhalter - zukuenftige Erweiterung",
             "akzentklasse": "auswertung-kpi-card-warning",
         },
     ]
-
-    soll_ist_monate = ["Jan", "Feb", "Maer", "Apr", "Mai", "Jun"]
 
     return render(
         request,
@@ -212,35 +210,20 @@ def _reichere_lernziele_mit_lernzeiten_an(lernziele_liste):
                 lernziel.planungsstand = "im_plan"
                 lernziel.planungsstand_anzeige = "Im Plan"
                 lernziel.planungsstand_badge = "bg-success"
-                lernziel.handlungsempfehlung = (
-                    "Planung eingehalten. Behalte deinen Lernrhythmus bei."
-                )
             elif lernziel.erfasste_lernzeit_stunden < lernziel.geplante_lernzeit_stunden:
                 lernziel.planungsstand = "hinter_planung"
                 lernziel.planungsstand_anzeige = "Hinter Planung"
                 lernziel.planungsstand_badge = "bg-warning text-dark"
-                lernziel.handlungsempfehlung = (
-                    "Du liegst hinter deiner Planung. Plane zusaetzliche Lernzeit ein "
-                    "oder passe deine Planung an."
-                )
             else:
                 lernziel.planungsstand = "ueber_planung"
                 lernziel.planungsstand_anzeige = "Ueber Planung"
                 lernziel.planungsstand_badge = "bg-info text-dark"
-                lernziel.handlungsempfehlung = (
-                    "Du hast mehr Lernzeit als geplant erfasst. Pruefe, ob du deine "
-                    "Planung anpassen moechtest."
-                )
         else:
             lernziel.abweichung_prozent = None
             lernziel.abweichung_prozent_anzeige = "Keine Planung"
             lernziel.planungsstand = "keine_planung"
             lernziel.planungsstand_anzeige = "Keine Planung"
             lernziel.planungsstand_badge = "bg-secondary"
-            lernziel.handlungsempfehlung = (
-                "Fuer dieses Lernziel liegt noch keine Planung vor. Erstelle zunaechst "
-                "eine Grobplanung."
-            )
 
         gesamt_geplante_stunden += lernziel.geplante_lernzeit_stunden
         gesamt_erfasste_sekunden += gesamt_sekunden

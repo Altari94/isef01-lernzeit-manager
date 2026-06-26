@@ -5,7 +5,7 @@
 {% block content %}
 <section class="page-header">
     <h1>Dashboard</h1>
-    <p>Sommersemester 2026 - Woche --</p>
+    <p>Uebersicht zu Lernzielen, Lernzeit und Erinnerungen</p>
 </section>
 
 <section class="dashboard-layout d-grid gap-3">
@@ -33,8 +33,8 @@
             <article class="card h-100 dashboard-metric-card dashboard-metric-card-blue">
                 <div class="card-body">
                     <h2 class="card-title">Lernzeit diese Woche</h2>
-                    <p class="dashboard-metric-value">-</p>
-                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                    <p class="dashboard-metric-value dashboard-placeholder-value">--</p>
+                    <p class="dashboard-metric-detail">Platzhalter - zukuenftige Erweiterung</p>
                 </div>
             </article>
         </div>
@@ -43,8 +43,8 @@
             <article class="card h-100 dashboard-metric-card dashboard-metric-card-dark">
                 <div class="card-body">
                     <h2 class="card-title">Aktive Lernziele</h2>
-                    <p class="dashboard-metric-value">-</p>
-                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                    <p class="dashboard-metric-value dashboard-placeholder-value">--</p>
+                    <p class="dashboard-metric-detail">Platzhalter - zukuenftige Erweiterung</p>
                 </div>
             </article>
         </div>
@@ -53,8 +53,8 @@
             <article class="card h-100 dashboard-metric-card dashboard-metric-card-green">
                 <div class="card-body">
                     <h2 class="card-title">Ø Zielerreichung</h2>
-                    <p class="dashboard-metric-value">-</p>
-                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                    <p class="dashboard-metric-value dashboard-placeholder-value">--</p>
+                    <p class="dashboard-metric-detail">Platzhalter - zukuenftige Erweiterung</p>
                 </div>
             </article>
         </div>
@@ -63,8 +63,8 @@
             <article class="card h-100 dashboard-metric-card dashboard-metric-card-orange">
                 <div class="card-body">
                     <h2 class="card-title">Naechste Pruefung</h2>
-                    <p class="dashboard-metric-value">-</p>
-                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                    <p class="dashboard-metric-value dashboard-placeholder-value">--</p>
+                    <p class="dashboard-metric-detail">Platzhalter - zukuenftige Erweiterung</p>
                 </div>
             </article>
         </div>
@@ -154,29 +154,9 @@
         <div class="card-body">
             <h2 class="card-title">Heutige Lernsitzungen</h2>
 
-            {% if lernziele %}
-                <div class="list-group list-group-flush dashboard-session-list">
-                    {% for lernziel in lernziele %}
-                        <div class="list-group-item bg-transparent px-0 dashboard-session-row">
-                            <div class="row g-3 align-items-center">
-                                <div class="col-12 col-md-6">
-                                    <span class="dashboard-session-title">{{ lernziel.modulname }}</span>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <span class="dashboard-session-time">Noch keine Daten</span>
-                                </div>
-                                <div class="col-6 col-md-3 text-md-end">
-                                    <span class="dashboard-session-duration">-</span>
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="empty-state">
-                    Noch keine Lernziele vorhanden.
-                </div>
-            {% endif %}
+            <div class="empty-state dashboard-placeholder-note">
+                Platzhalter - zukuenftige Erweiterung
+            </div>
         </div>
     </div>
 </section>
