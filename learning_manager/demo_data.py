@@ -16,9 +16,9 @@ DEMO_LERNZIELE = [
             {"beschreibung": "Mock-Klausur loesen", "tage_offset": 9, "stunden": 3, "status": Zwischenziel.STATUS_OFFEN},
         ],
         "sessions": [
-            {"tage_offset": -2, "startstunde": 9, "dauer_minuten": 60},
-            {"tage_offset": 0, "startstunde": 10, "dauer_minuten": 30},
-            {"tage_offset": 0, "startstunde": 18, "dauer_minuten": 30},
+            {"tage_offset": -3, "startstunde": 9, "dauer_minuten": 60},
+            {"tage_offset": -2, "startstunde": 10, "dauer_minuten": 30},
+            {"tage_offset": -2, "startstunde": 18, "dauer_minuten": 30},
         ],
     },
     {
@@ -33,7 +33,7 @@ DEMO_LERNZIELE = [
         ],
         "sessions": [
             {"tage_offset": -3, "startstunde": 8, "dauer_minuten": 120},
-            {"tage_offset": -1, "startstunde": 15, "dauer_minuten": 120},
+            {"tage_offset": -2, "startstunde": 15, "dauer_minuten": 120},
         ],
     },
     {
@@ -92,8 +92,8 @@ DEMO_LERNZIELE = [
             {"beschreibung": "Alte Klausur bearbeiten", "tage_offset": 13, "stunden": 3, "status": Zwischenziel.STATUS_IN_BEARBEITUNG},
         ],
         "sessions": [
-            {"tage_offset": -1, "startstunde": 17, "dauer_minuten": 120},
-            {"tage_offset": 0, "startstunde": 19, "dauer_minuten": 240},
+            {"tage_offset": -2, "startstunde": 17, "dauer_minuten": 120},
+            {"tage_offset": -2, "startstunde": 19, "dauer_minuten": 240},
         ],
     },
     {
@@ -102,12 +102,14 @@ DEMO_LERNZIELE = [
         "zieltyp": "",
         "pruefungsdatum_offset": None,
         "status": Lernziel.STATUS_ABGESCHLOSSEN,
-        "grobplanung": [],
+        "grobplanung_eintraege": [
+            {"monats_offset": 1, "stunden": 4},
+        ],
         "zwischenziele": [
             {"beschreibung": "Interviewleitfaden fertigstellen", "tage_offset": 2, "stunden": 2, "status": Zwischenziel.STATUS_ABGESCHLOSSEN},
         ],
         "sessions": [
-            {"tage_offset": -1, "startstunde": 12, "dauer_minuten": 60},
+            {"tage_offset": -2, "startstunde": 12, "dauer_minuten": 60},
         ],
     },
 ]

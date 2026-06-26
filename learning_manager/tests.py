@@ -1906,6 +1906,32 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
         self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
 
+    def test_pruefung_heute_zeigt_deadline_erinnerung(self):
+        pruefungsdatum = django_timezone.localdate()
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            pruefungsdatum=pruefungsdatum,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, pruefungsdatum.strftime("%d.%m.%Y"))
+        self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+
+    def test_pruefung_morgen_zeigt_deadline_erinnerung(self):
+        pruefungsdatum = django_timezone.localdate() + timedelta(days=1)
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            pruefungsdatum=pruefungsdatum,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, pruefungsdatum.strftime("%d.%m.%Y"))
+        self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+
     def test_mehrere_pruefungen_innerhalb_der_frist_werden_alle_angezeigt(self):
         erstes_pruefungsdatum = django_timezone.localdate() + timedelta(days=1)
         zweites_pruefungsdatum = django_timezone.localdate() + timedelta(days=7)

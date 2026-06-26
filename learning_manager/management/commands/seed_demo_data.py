@@ -44,12 +44,20 @@ class Command(BaseCommand):
                     status=eintrag["status"],
                 )
 
-                for index, stunden in enumerate(eintrag["grobplanung"]):
-                    Grobplanung.objects.create(
-                        lernziel=lernziel,
-                        monat=monatslabels[index],
-                        geplante_stunden=stunden,
-                    )
+                if "grobplanung_eintraege" in eintrag:
+                    for planungseintrag in eintrag["grobplanung_eintraege"]:
+                        Grobplanung.objects.create(
+                            lernziel=lernziel,
+                            monat=monatslabels[planungseintrag["monats_offset"]],
+                            geplante_stunden=planungseintrag["stunden"],
+                        )
+                else:
+                    for index, stunden in enumerate(eintrag["grobplanung"]):
+                        Grobplanung.objects.create(
+                            lernziel=lernziel,
+                            monat=monatslabels[index],
+                            geplante_stunden=stunden,
+                        )
 
                 for zwischenziel_daten in eintrag["zwischenziele"]:
                     Zwischenziel.objects.create(
