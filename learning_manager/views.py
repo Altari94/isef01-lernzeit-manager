@@ -1,6 +1,6 @@
 from calendar import monthrange
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.db.models import Sum
@@ -22,6 +22,9 @@ MONATSNAMEN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "
 def dashboard(request):
     lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
     lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
+    heute = timezone.localdate()
+    deadline_grenze = heute + timedelta(days=7)
+    erinnerungen = []
 
     geplante_lernzeiten = dict(
         Grobplanung.objects.filter(lernziel_id__in=lernziel_ids)
@@ -53,10 +56,19 @@ def dashboard(request):
             lernziel.fortschritt_prozent = 0
         lernziel.fortschritt_prozent_anzeige = f"{lernziel.fortschritt_prozent:.2f} %"
 
+        if lernziel.pruefungsdatum and heute <= lernziel.pruefungsdatum <= deadline_grenze:
+            erinnerungen.append(
+                {
+                    "lernzielname": lernziel.modulname,
+                    "pruefungsdatum": lernziel.pruefungsdatum,
+                }
+            )
+
     return render(
         request,
         "learning_manager/dashboard.html",
         {
+            "erinnerungen": erinnerungen,
             "lernziele": lernziele_liste,
         },
     )

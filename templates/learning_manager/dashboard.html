@@ -11,11 +11,21 @@
 <section class="dashboard-layout d-grid gap-3">
     <section aria-labelledby="erinnerungen-heading">
         <h2 id="erinnerungen-heading" class="h6 text-uppercase text-secondary mb-3">Erinnerungen</h2>
-        <div class="alert alert-warning dashboard-reminder mb-0" role="alert" data-testid="dashboard-erinnerungen-alert">
-            <span class="dashboard-reminder-text">
-                Aktuell liegen keine Erinnerungen vor.
-            </span>
-        </div>
+        {% if erinnerungen %}
+            {% for erinnerung in erinnerungen %}
+                <div class="alert alert-warning dashboard-reminder mb-0" role="alert" data-testid="dashboard-erinnerungen-alert">
+                    <span class="dashboard-reminder-text">
+                        Erinnerung: Das Lernziel "{{ erinnerung.lernzielname }}" hat am {{ erinnerung.pruefungsdatum|date:"d.m.Y" }} eine Prüfung. Bitte plane jetzt gezielt deine Vorbereitung ein.
+                    </span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="alert alert-warning dashboard-reminder mb-0" role="alert" data-testid="dashboard-erinnerungen-alert">
+                <span class="dashboard-reminder-text">
+                    Aktuell liegen keine Erinnerungen vor.
+                </span>
+            </div>
+        {% endif %}
     </section>
 
     <div class="row g-3 dashboard-metrics">

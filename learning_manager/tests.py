@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from django.conf import settings
@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone as django_timezone
 
 from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
@@ -1888,6 +1889,63 @@ class AP01DashboardRegressionTests(TestCase):
             html=False,
         )
         self.assertContains(response, 'role="alert"', html=False)
+
+    def test_pruefungsdatum_innerhalb_von_sieben_tagen_zeigt_erinnerung(self):
+        pruefungsdatum = django_timezone.localdate() + timedelta(days=3)
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            pruefungsdatum=pruefungsdatum,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', html=False)
+        self.assertContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
+        self.assertContains(response, pruefungsdatum.strftime("%d.%m.%Y"))
+        self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+
+    def test_mehrere_pruefungen_innerhalb_der_frist_werden_alle_angezeigt(self):
+        erstes_pruefungsdatum = django_timezone.localdate() + timedelta(days=1)
+        zweites_pruefungsdatum = django_timezone.localdate() + timedelta(days=7)
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            pruefungsdatum=erstes_pruefungsdatum,
+        )
+        Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            pruefungsdatum=zweites_pruefungsdatum,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
+        self.assertContains(response, 'Das Lernziel "Datenbanken"', html=False)
+        self.assertContains(response, erstes_pruefungsdatum.strftime("%d.%m.%Y"))
+        self.assertContains(response, zweites_pruefungsdatum.strftime("%d.%m.%Y"))
+
+    def test_pruefungsdatum_ausserhalb_der_frist_zeigt_keine_erinnerung(self):
+        Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=8),
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+        self.assertNotContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
+
+    def test_lernziel_ohne_pruefungsdatum_zeigt_keine_erinnerung(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+        self.assertNotContains(response, 'Das Lernziel "Softwaretechnik"', html=False)
 
     def test_dashboard_shows_existing_uc06_sections(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
