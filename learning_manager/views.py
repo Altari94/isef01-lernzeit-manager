@@ -191,6 +191,7 @@ def _reichere_lernziele_mit_lernzeiten_an(lernziele_liste):
 
     gesamt_geplante_stunden = 0
     gesamt_erfasste_sekunden = 0
+    max_erfasste_stunden = 0
 
     for lernziel in lernziele_liste:
         lernziel.geplante_lernzeit_stunden = geplante_lernzeiten.get(lernziel.id) or 0
@@ -211,23 +212,52 @@ def _reichere_lernziele_mit_lernzeiten_an(lernziele_liste):
                 lernziel.planungsstand = "im_plan"
                 lernziel.planungsstand_anzeige = "Im Plan"
                 lernziel.planungsstand_badge = "bg-success"
+                lernziel.handlungsempfehlung = (
+                    "Planung eingehalten. Behalte deinen Lernrhythmus bei."
+                )
             elif lernziel.erfasste_lernzeit_stunden < lernziel.geplante_lernzeit_stunden:
                 lernziel.planungsstand = "hinter_planung"
                 lernziel.planungsstand_anzeige = "Hinter Planung"
                 lernziel.planungsstand_badge = "bg-warning text-dark"
+                lernziel.handlungsempfehlung = (
+                    "Du liegst hinter deiner Planung. Plane zusaetzliche Lernzeit ein "
+                    "oder passe deine Planung an."
+                )
             else:
                 lernziel.planungsstand = "ueber_planung"
                 lernziel.planungsstand_anzeige = "Ueber Planung"
                 lernziel.planungsstand_badge = "bg-info text-dark"
+                lernziel.handlungsempfehlung = (
+                    "Du hast mehr Lernzeit als geplant erfasst. Pruefe, ob du deine "
+                    "Planung anpassen moechtest."
+                )
         else:
             lernziel.abweichung_prozent = None
             lernziel.abweichung_prozent_anzeige = "Keine Planung"
             lernziel.planungsstand = "keine_planung"
             lernziel.planungsstand_anzeige = "Keine Planung"
             lernziel.planungsstand_badge = "bg-secondary"
+            lernziel.handlungsempfehlung = (
+                "Fuer dieses Lernziel liegt noch keine Planung vor. Erstelle zunaechst "
+                "eine Grobplanung."
+            )
 
         gesamt_geplante_stunden += lernziel.geplante_lernzeit_stunden
         gesamt_erfasste_sekunden += gesamt_sekunden
+        max_erfasste_stunden = max(max_erfasste_stunden, lernziel.erfasste_lernzeit_stunden)
+
+    for lernziel in lernziele_liste:
+        if max_erfasste_stunden > 0:
+            lernziel.erfasste_lernzeit_balkenbreite = (
+                lernziel.erfasste_lernzeit_stunden / max_erfasste_stunden
+            ) * 100
+        else:
+            lernziel.erfasste_lernzeit_balkenbreite = 0
+        lernziel.erfasste_lernzeit_balkenklasse = (
+            "auswertung-bar-fill-success"
+            if lernziel.planungsstand == "im_plan"
+            else "auswertung-bar-fill"
+        )
 
     return {
         "geplante_stunden": gesamt_geplante_stunden,

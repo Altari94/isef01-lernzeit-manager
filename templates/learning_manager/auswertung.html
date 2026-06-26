@@ -74,6 +74,9 @@
                                             Abweichung: <span data-testid="auswertung-abweichung-stunden">{{ lernziel.abweichung_stunden_anzeige }}</span>
                                             · Prozent: <span data-testid="auswertung-abweichung-prozent">{{ lernziel.abweichung_prozent_anzeige }}</span>
                                         </p>
+                                        <p class="auswertung-placeholder-text" data-testid="auswertung-handlungsempfehlung">
+                                            {{ lernziel.handlungsempfehlung }}
+                                        </p>
                                     </div>
                                     <span class="auswertung-timeline-date">{{ lernziel.get_status_display }}</span>
                                 </article>
@@ -98,13 +101,32 @@
                         <div class="auswertung-bar-list">
                             {% for lernziel in auswertung_lernziele %}
                                 <div class="auswertung-bar-row" data-testid="auswertung-modul-row">
-                                    <span class="auswertung-bar-label">{{ lernziel.modulname }}</span>
-                                    <span class="auswertung-bar-hours">Soll: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
-                                    <span class="auswertung-bar-hours">Ist: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
-                                    <span class="auswertung-bar-hours">Abweichung: {{ lernziel.abweichung_stunden_anzeige }} ({{ lernziel.abweichung_prozent_anzeige }})</span>
-                                    <span class="badge rounded-pill {{ lernziel.planungsstand_badge }}" data-testid="auswertung-detail-planungsstand">
-                                        {{ lernziel.planungsstand_anzeige }}
-                                    </span>
+                                    <div class="auswertung-bar-main">
+                                        <div class="auswertung-bar-top">
+                                            <span class="auswertung-bar-label">{{ lernziel.modulname }}</span>
+                                            <span class="badge rounded-pill {{ lernziel.planungsstand_badge }}" data-testid="auswertung-detail-planungsstand">
+                                                {{ lernziel.planungsstand_anzeige }}
+                                            </span>
+                                        </div>
+                                        <div class="auswertung-bar-visual">
+                                            <div class="auswertung-bar-track" aria-hidden="true">
+                                                <span
+                                                    class="{{ lernziel.erfasste_lernzeit_balkenklasse }}"
+                                                    data-testid="auswertung-modul-bar-fill"
+                                                    style="width: {{ lernziel.erfasste_lernzeit_balkenbreite }}%;"
+                                                ></span>
+                                            </div>
+                                            <span class="auswertung-bar-value">{{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                        </div>
+                                        <div class="auswertung-bar-metrics">
+                                            <span class="auswertung-bar-hours">Soll: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
+                                            <span class="auswertung-bar-hours">Ist: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                            <span class="auswertung-bar-hours">Abweichung: {{ lernziel.abweichung_stunden_anzeige }} ({{ lernziel.abweichung_prozent_anzeige }})</span>
+                                        </div>
+                                        <span class="auswertung-bar-hours auswertung-bar-recommendation" data-testid="auswertung-detail-empfehlung">
+                                            {{ lernziel.handlungsempfehlung }}
+                                        </span>
+                                    </div>
                                 </div>
                             {% endfor %}
                         </div>
