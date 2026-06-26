@@ -10,7 +10,7 @@ from learning_manager.models import Grobplanung, LernzeitSession, Lernziel, Zwis
 
 class Command(BaseCommand):
     help = (
-        "Erzeugt reproduzierbare lokale Demo-Daten fuer UC01 bis UC07. "
+        "Erzeugt reproduzierbare lokale Demo-Daten fuer UC01 bis UC08. "
         "Der Command setzt vorher alle vorhandenen Anwendungsdaten zurueck."
     )
 
@@ -23,7 +23,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         heute = timezone.localdate()
-        monatslabels = self._monatslabels(heute.replace(day=1), 3)
+        monatslabels = self._monatslabels(heute.replace(day=1), 6)
 
         with transaction.atomic():
             geloeschte_anzahl = clear_application_data()
@@ -60,13 +60,14 @@ class Command(BaseCommand):
                         )
 
                 for zwischenziel_daten in eintrag["zwischenziele"]:
+                    zieldatum = heute + timedelta(days=zwischenziel_daten["tage_offset"])
                     Zwischenziel.objects.create(
                         lernziel=lernziel,
                         beschreibung=zwischenziel_daten["beschreibung"],
-                        zieldatum=heute + timedelta(days=zwischenziel_daten["tage_offset"]),
+                        zieldatum=zieldatum,
                         geplante_stunden=zwischenziel_daten["stunden"],
                         status=zwischenziel_daten["status"],
-                        kalenderwoche=0,
+                        kalenderwoche=zieldatum.isocalendar().week,
                     )
 
                 for session_daten in eintrag["sessions"]:
