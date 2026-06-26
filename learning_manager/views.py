@@ -195,6 +195,16 @@ def _reichere_lernziele_mit_lernzeiten_an(lernziele_liste):
         lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
         lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600
         lernziel.erfasste_lernzeit_stunden_anzeige = f"{lernziel.erfasste_lernzeit_stunden:.2f} h"
+        lernziel.abweichung_stunden = lernziel.erfasste_lernzeit_stunden - lernziel.geplante_lernzeit_stunden
+        lernziel.abweichung_stunden_anzeige = f"{lernziel.abweichung_stunden:+.2f} h"
+        if lernziel.geplante_lernzeit_stunden > 0:
+            lernziel.abweichung_prozent = (
+                lernziel.abweichung_stunden / lernziel.geplante_lernzeit_stunden
+            ) * 100
+            lernziel.abweichung_prozent_anzeige = f"{lernziel.abweichung_prozent:+.2f} %"
+        else:
+            lernziel.abweichung_prozent = None
+            lernziel.abweichung_prozent_anzeige = "Keine Planung"
 
         gesamt_geplante_stunden += lernziel.geplante_lernzeit_stunden
         gesamt_erfasste_sekunden += gesamt_sekunden

@@ -64,6 +64,10 @@
                                             Soll: <span data-testid="auswertung-sollwert">{{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
                                             · Ist: <span data-testid="auswertung-istwert">{{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
                                         </p>
+                                        <p class="auswertung-placeholder-text">
+                                            Abweichung: <span data-testid="auswertung-abweichung-stunden">{{ lernziel.abweichung_stunden_anzeige }}</span>
+                                            · Prozent: <span data-testid="auswertung-abweichung-prozent">{{ lernziel.abweichung_prozent_anzeige }}</span>
+                                        </p>
                                     </div>
                                     <span class="auswertung-timeline-date">{{ lernziel.get_status_display }}</span>
                                 </article>
@@ -91,6 +95,7 @@
                                     <span class="auswertung-bar-label">{{ lernziel.modulname }}</span>
                                     <span class="auswertung-bar-hours">Soll: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
                                     <span class="auswertung-bar-hours">Ist: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                    <span class="auswertung-bar-hours">Abweichung: {{ lernziel.abweichung_stunden_anzeige }} ({{ lernziel.abweichung_prozent_anzeige }})</span>
                                 </div>
                             {% endfor %}
                         </div>

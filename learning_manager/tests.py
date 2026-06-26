@@ -2710,6 +2710,145 @@ class AP02SollIstRegressionTests(TestCase):
         self.assertContains(response, 'data-testid="auswertung-modul-row"', html=False)
 
 
+class AP03AbweichungRegressionTests(TestCase):
+    def test_abweichung_wird_korrekt_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.abweichung_stunden, -8)
+        self.assertEqual(auswertung_lernziel.abweichung_stunden_anzeige, "-8.00 h")
+
+    def test_prozentuale_abweichung_wird_korrekt_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=8)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.abweichung_prozent, -75)
+        self.assertEqual(auswertung_lernziel.abweichung_prozent_anzeige, "-75.00 %")
+
+    def test_lernziel_ohne_planung_vermeidet_division_durch_null(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.abweichung_stunden, 1)
+        self.assertIsNone(auswertung_lernziel.abweichung_prozent)
+        self.assertEqual(auswertung_lernziel.abweichung_prozent_anzeige, "Keine Planung")
+
+    def test_lernziel_ohne_lernzeit_ergibt_korrekte_abweichung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=12)
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.abweichung_stunden, -12)
+        self.assertEqual(auswertung_lernziel.abweichung_prozent_anzeige, "-100.00 %")
+
+    def test_genau_im_plan_ergibt_abweichung_von_null(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=2)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.abweichung_stunden, 0)
+        self.assertEqual(auswertung_lernziel.abweichung_stunden_anzeige, "+0.00 h")
+        self.assertEqual(auswertung_lernziel.abweichung_prozent_anzeige, "+0.00 %")
+
+    def test_mehr_lernzeit_als_geplant_wird_korrekt_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 30, tzinfo=timezone.utc),
+            dauer_sekunden=9000,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.abweichung_stunden, 1.5)
+        self.assertEqual(auswertung_lernziel.abweichung_stunden_anzeige, "+1.50 h")
+        self.assertEqual(auswertung_lernziel.abweichung_prozent_anzeige, "+150.00 %")
+
+    def test_mehrere_lernziele_bleiben_bei_abweichungen_sauber_getrennt(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Jan 2026", geplante_stunden=4)
+        Grobplanung.objects.create(lernziel=zweites_lernziel, monat="Jan 2026", geplante_stunden=10)
+        LernzeitSession.objects.create(
+            lernziel=erstes_lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=zweites_lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 17, 0, tzinfo=timezone.utc),
+            dauer_sekunden=21600,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        lernziele_nach_name = {
+            lernziel.modulname: lernziel for lernziel in response.context["auswertung_lernziele"]
+        }
+        self.assertEqual(lernziele_nach_name["Softwaretechnik"].abweichung_stunden_anzeige, "-3.00 h")
+        self.assertEqual(lernziele_nach_name["Datenbanken"].abweichung_stunden_anzeige, "-4.00 h")
+        self.assertEqual(lernziele_nach_name["Softwaretechnik"].abweichung_prozent_anzeige, "-75.00 %")
+        self.assertEqual(lernziele_nach_name["Datenbanken"].abweichung_prozent_anzeige, "-40.00 %")
+
+    def test_absolute_und_prozentuale_abweichung_werden_im_template_angezeigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=8)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'data-testid="auswertung-abweichung-stunden"', html=False)
+        self.assertContains(response, 'data-testid="auswertung-abweichung-prozent"', html=False)
+        self.assertContains(response, "Abweichung: -6.00 h")
+        self.assertContains(response, "-75.00 %")
+
+
 class AP06LernzeitSpeichernRegressionTests(TestCase):
     def test_widget_uses_submit_button_for_real_save_flow(self):
         response = self.client.get(reverse("lernziele"))
