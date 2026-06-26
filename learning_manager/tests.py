@@ -2522,6 +2522,50 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertContains(response, 'data-testid="dashboard-progress-row"', html=False)
 
 
+class AP01AuswertungRegressionTests(TestCase):
+    def test_auswertung_page_loads_successfully(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<h1>Auswertung</h1>", html=False)
+
+    def test_auswertung_uses_expected_template(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertTemplateUsed(response, "learning_manager/auswertung.html")
+
+    def test_navigation_contains_auswertung_entry(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'href="/auswertung/"', html=False)
+        self.assertContains(response, ">Auswertung<", html=False)
+
+    def test_auswertung_navigation_entry_is_marked_active(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'href="/auswertung/" class="active"', html=False)
+        self.assertNotContains(response, 'href="/dashboard/" class="active"', html=False)
+
+    def test_auswertung_shows_all_kpi_placeholder_cards(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'data-testid="auswertung-kpi-card"', count=4, html=False)
+        self.assertContains(response, "Gesamt Lernzeit")
+        self.assertContains(response, "Zielerreichung")
+        self.assertContains(response, "Meilensteine")
+        self.assertContains(response, "Streak")
+
+    def test_auswertung_contains_soll_ist_und_lernzielbereiche(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'data-testid="auswertung-soll-ist-bereich"', html=False)
+        self.assertContains(response, "Soll / Ist-Vergleich")
+        self.assertContains(response, 'data-testid="auswertung-meilensteine-bereich"', html=False)
+        self.assertContains(response, "Lernzieluebersicht")
+        self.assertContains(response, 'data-testid="auswertung-modul-bereich"', html=False)
+        self.assertContains(response, "Lernzeit je Modul")
+
+
 class AP06LernzeitSpeichernRegressionTests(TestCase):
     def test_widget_uses_submit_button_for_real_save_flow(self):
         response = self.client.get(reverse("lernziele"))

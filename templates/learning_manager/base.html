@@ -15,7 +15,7 @@
             <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
             <a href="{% url 'lernziele' %}" class="{% if request.resolver_match.url_name == 'lernziele' %}active{% endif %}">Lernziele</a>
             <a href="{% url 'planung' %}" class="{% if request.resolver_match.url_name == 'planung' %}active{% endif %}">Planung</a>
-            <a href="#">Auswertung</a>
+            <a href="{% url 'auswertung' %}" class="{% if request.resolver_match.url_name == 'auswertung' %}active{% endif %}">Auswertung</a>
         </nav>
 
         <form

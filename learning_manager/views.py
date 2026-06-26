@@ -143,6 +143,52 @@ def dashboard(request):
     )
 
 
+def auswertung(request):
+    kpi_karten = [
+        {
+            "titel": "Gesamt Lernzeit",
+            "wert": "-- h",
+            "detail": "Platzhalter fuer die kumulierte Lernzeit.",
+            "akzentklasse": "auswertung-kpi-card-primary",
+        },
+        {
+            "titel": "Zielerreichung",
+            "wert": "-- %",
+            "detail": "Platzhalter fuer den spaeteren Soll-/Ist-Fortschritt.",
+            "akzentklasse": "auswertung-kpi-card-info",
+        },
+        {
+            "titel": "Meilensteine",
+            "wert": "-- / --",
+            "detail": "Platzhalter fuer den Status offener und abgeschlossener Meilensteine.",
+            "akzentklasse": "auswertung-kpi-card-success",
+        },
+        {
+            "titel": "Streak",
+            "wert": "-- d",
+            "detail": "Platzhalter fuer aufeinanderfolgende Lerntage.",
+            "akzentklasse": "auswertung-kpi-card-warning",
+        },
+    ]
+
+    soll_ist_monate = ["Jan", "Feb", "Maer", "Apr", "Mai", "Jun"]
+    lernziel_platzhalter = [
+        {"titel": "Gesamtzielerreichung", "detail": "Platzhalter fuer aggregierte Lernziele und Abweichungen."},
+        {"titel": "Meilensteinstatus", "detail": "Platzhalter fuer eine spaetere Priorisierung offener Zwischenziele."},
+        {"titel": "Modulvergleich", "detail": "Platzhalter fuer spaetere Detailauswertungen je Lernziel."},
+    ]
+
+    return render(
+        request,
+        "learning_manager/auswertung.html",
+        {
+            "kpi_karten": kpi_karten,
+            "soll_ist_monate": soll_ist_monate,
+            "lernziel_platzhalter": lernziel_platzhalter,
+        },
+    )
+
+
 def _sicheres_redirect_ziel(request, ziel):
     if ziel and url_has_allowed_host_and_scheme(
         ziel,

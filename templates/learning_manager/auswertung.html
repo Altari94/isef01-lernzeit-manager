@@ -1,0 +1,105 @@
+{% extends "learning_manager/base.html" %}
+
+{% block title %}Auswertung{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Auswertung</h1>
+    <p>Zielerreichung und Lernzeit im Ueberblick</p>
+</section>
+
+<section class="auswertung-layout">
+    <div class="row g-3" data-testid="auswertung-kpi-grid">
+        {% for karte in kpi_karten %}
+            <div class="col-12 col-sm-6 col-xl-3">
+                <article class="card auswertung-kpi-card {{ karte.akzentklasse }}" data-testid="auswertung-kpi-card">
+                    <div class="card-body">
+                        <h2 class="card-title">{{ karte.titel }}</h2>
+                        <p class="auswertung-kpi-value">{{ karte.wert }}</p>
+                        <p class="auswertung-kpi-detail">{{ karte.detail }}</p>
+                    </div>
+                </article>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-12">
+            <section class="card auswertung-panel" data-testid="auswertung-soll-ist-bereich" aria-labelledby="auswertung-soll-ist-heading">
+                <div class="card-body">
+                    <h2 id="auswertung-soll-ist-heading" class="auswertung-panel-title">Soll / Ist-Vergleich</h2>
+                    <p class="auswertung-panel-subtitle">Vorbereitete Flaeche fuer eine spaetere Gegenueberstellung von geplanter und erfasster Lernzeit je Monat.</p>
+
+                    <div class="auswertung-chart-placeholder" aria-hidden="true">
+                        {% for monat in soll_ist_monate %}
+                            <div class="auswertung-chart-group" data-testid="auswertung-soll-ist-monat">
+                                <div class="auswertung-chart-bars">
+                                    <span class="auswertung-chart-bar" style="height: 72%;"></span>
+                                    <span class="auswertung-chart-bar auswertung-chart-bar-dark" style="height: 58%;"></span>
+                                </div>
+                                <span class="auswertung-chart-month">{{ monat }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-12 col-lg-6">
+            <section class="card auswertung-panel" data-testid="auswertung-meilensteine-bereich" aria-labelledby="auswertung-meilensteine-heading">
+                <div class="card-body">
+                    <h2 id="auswertung-meilensteine-heading" class="auswertung-panel-title">Lernzieluebersicht</h2>
+                    <p class="auswertung-panel-subtitle">Vorbereiteter Bereich fuer Meilensteine, Zielstatus und offene Aufgaben.</p>
+
+                    <div class="auswertung-placeholder-grid">
+                        {% for eintrag in lernziel_platzhalter %}
+                            <article class="auswertung-placeholder-item">
+                                <span class="auswertung-placeholder-marker"></span>
+                                <div class="auswertung-placeholder-copy">
+                                    <h3 class="auswertung-placeholder-heading">{{ eintrag.titel }}</h3>
+                                    <p class="auswertung-placeholder-text">{{ eintrag.detail }}</p>
+                                </div>
+                                <span class="auswertung-timeline-date">--.--.</span>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <section class="card auswertung-panel" data-testid="auswertung-modul-bereich" aria-labelledby="auswertung-modul-heading">
+                <div class="card-body">
+                    <h2 id="auswertung-modul-heading" class="auswertung-panel-title">Lernzeit je Modul</h2>
+                    <p class="auswertung-panel-subtitle">Platzhalter fuer spaetere Gegenueberstellungen einzelner Module und Lernziele.</p>
+
+                    <div class="auswertung-bar-list" aria-hidden="true">
+                        <div class="auswertung-bar-row">
+                            <span class="auswertung-bar-label">Wirtschaftsrecht</span>
+                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill auswertung-bar-fill-success" style="width: 88%;"></span></div>
+                            <span class="auswertung-bar-hours">-- h</span>
+                        </div>
+                        <div class="auswertung-bar-row">
+                            <span class="auswertung-bar-label">Softwaretechnik</span>
+                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill" style="width: 66%;"></span></div>
+                            <span class="auswertung-bar-hours">-- h</span>
+                        </div>
+                        <div class="auswertung-bar-row">
+                            <span class="auswertung-bar-label">Projektmanagement</span>
+                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill" style="width: 48%;"></span></div>
+                            <span class="auswertung-bar-hours">-- h</span>
+                        </div>
+                        <div class="auswertung-bar-row">
+                            <span class="auswertung-bar-label">Datenbanken</span>
+                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill" style="width: 39%;"></span></div>
+                            <span class="auswertung-bar-hours">-- h</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</section>
+{% endblock %}
