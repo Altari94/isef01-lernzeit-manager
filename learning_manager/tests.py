@@ -2566,6 +2566,150 @@ class AP01AuswertungRegressionTests(TestCase):
         self.assertContains(response, "Lernzeit je Modul")
 
 
+class AP02SollIstRegressionTests(TestCase):
+    def test_geplante_lernzeit_wird_korrekt_aus_grobplanung_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=14)
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.geplante_lernzeit_stunden, 14)
+        self.assertEqual(auswertung_lernziel.geplante_lernzeit_stunden_anzeige, "14 h")
+
+    def test_erfasste_lernzeit_wird_korrekt_aus_lernzeitsessions_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 30, tzinfo=timezone.utc),
+            dauer_sekunden=9000,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.erfasste_lernzeit_sekunden, 9000)
+        self.assertEqual(auswertung_lernziel.erfasste_lernzeit_stunden, 2.5)
+        self.assertEqual(auswertung_lernziel.erfasste_lernzeit_stunden_anzeige, "2.50 h")
+
+    def test_mehrere_grobplanungen_eines_lernziels_werden_korrekt_aufsummiert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=10)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=15)
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(response.context["auswertung_lernziele"][0].geplante_lernzeit_stunden, 25)
+
+    def test_mehrere_lernzeitsessions_eines_lernziels_werden_korrekt_aufsummiert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 30, tzinfo=timezone.utc),
+            dauer_sekunden=5400,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(response.context["auswertung_lernziele"][0].erfasste_lernzeit_sekunden, 9000)
+        self.assertEqual(response.context["auswertung_lernziele"][0].erfasste_lernzeit_stunden_anzeige, "2.50 h")
+
+    def test_lernziel_ohne_grobplanung_liefert_null_sollstunden(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(response.context["auswertung_lernziele"][0].geplante_lernzeit_stunden, 0)
+        self.assertEqual(response.context["auswertung_lernziele"][0].geplante_lernzeit_stunden_anzeige, "0 h")
+
+    def test_lernziel_ohne_lernzeitsessions_liefert_null_iststunden(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(response.context["auswertung_lernziele"][0].erfasste_lernzeit_sekunden, 0)
+        self.assertEqual(response.context["auswertung_lernziele"][0].erfasste_lernzeit_stunden_anzeige, "0.00 h")
+
+    def test_mehrere_lernziele_bleiben_in_den_summen_sauber_getrennt(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Jan 2026", geplante_stunden=10)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Feb 2026", geplante_stunden=5)
+        Grobplanung.objects.create(lernziel=zweites_lernziel, monat="Jan 2026", geplante_stunden=7)
+        LernzeitSession.objects.create(
+            lernziel=erstes_lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=zweites_lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 13, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        lernziele_nach_name = {
+            lernziel.modulname: lernziel for lernziel in response.context["auswertung_lernziele"]
+        }
+        self.assertEqual(lernziele_nach_name["Softwaretechnik"].geplante_lernzeit_stunden, 15)
+        self.assertEqual(lernziele_nach_name["Softwaretechnik"].erfasste_lernzeit_stunden_anzeige, "1.00 h")
+        self.assertEqual(lernziele_nach_name["Datenbanken"].geplante_lernzeit_stunden, 7)
+        self.assertEqual(lernziele_nach_name["Datenbanken"].erfasste_lernzeit_stunden_anzeige, "2.00 h")
+
+    def test_aggregation_vermeidet_doppelte_summen_durch_getrennte_abfragen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=6)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.geplante_lernzeit_stunden, 10)
+        self.assertEqual(auswertung_lernziel.erfasste_lernzeit_sekunden, 7200)
+        self.assertEqual(auswertung_lernziel.erfasste_lernzeit_stunden_anzeige, "2.00 h")
+
+    def test_soll_und_ist_werte_werden_im_template_angezeigt(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=18)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 30, tzinfo=timezone.utc),
+            dauer_sekunden=9000,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'data-testid="auswertung-lernziel-item"', html=False)
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Soll: 18 h")
+        self.assertContains(response, "Ist: 2.50 h")
+        self.assertContains(response, 'data-testid="auswertung-modul-row"', html=False)
+
+
 class AP06LernzeitSpeichernRegressionTests(TestCase):
     def test_widget_uses_submit_button_for_real_save_flow(self):
         response = self.client.get(reverse("lernziele"))

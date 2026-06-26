@@ -51,20 +51,29 @@
             <section class="card auswertung-panel" data-testid="auswertung-meilensteine-bereich" aria-labelledby="auswertung-meilensteine-heading">
                 <div class="card-body">
                     <h2 id="auswertung-meilensteine-heading" class="auswertung-panel-title">Lernzieluebersicht</h2>
-                    <p class="auswertung-panel-subtitle">Vorbereiteter Bereich fuer Meilensteine, Zielstatus und offene Aufgaben.</p>
+                    <p class="auswertung-panel-subtitle">Soll- und Ist-Lernzeit je Lernziel auf Basis vorhandener Grobplanungen und LernzeitSessions.</p>
 
-                    <div class="auswertung-placeholder-grid">
-                        {% for eintrag in lernziel_platzhalter %}
-                            <article class="auswertung-placeholder-item">
-                                <span class="auswertung-placeholder-marker"></span>
-                                <div class="auswertung-placeholder-copy">
-                                    <h3 class="auswertung-placeholder-heading">{{ eintrag.titel }}</h3>
-                                    <p class="auswertung-placeholder-text">{{ eintrag.detail }}</p>
-                                </div>
-                                <span class="auswertung-timeline-date">--.--.</span>
-                            </article>
-                        {% endfor %}
-                    </div>
+                    {% if auswertung_lernziele %}
+                        <div class="auswertung-placeholder-grid">
+                            {% for lernziel in auswertung_lernziele %}
+                                <article class="auswertung-placeholder-item" data-testid="auswertung-lernziel-item">
+                                    <span class="auswertung-placeholder-marker"></span>
+                                    <div class="auswertung-placeholder-copy">
+                                        <h3 class="auswertung-placeholder-heading">{{ lernziel.modulname }}</h3>
+                                        <p class="auswertung-placeholder-text">
+                                            Soll: <span data-testid="auswertung-sollwert">{{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
+                                            · Ist: <span data-testid="auswertung-istwert">{{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                        </p>
+                                    </div>
+                                    <span class="auswertung-timeline-date">{{ lernziel.get_status_display }}</span>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            Noch keine Lernziele vorhanden.
+                        </div>
+                    {% endif %}
                 </div>
             </section>
         </div>
@@ -73,30 +82,23 @@
             <section class="card auswertung-panel" data-testid="auswertung-modul-bereich" aria-labelledby="auswertung-modul-heading">
                 <div class="card-body">
                     <h2 id="auswertung-modul-heading" class="auswertung-panel-title">Lernzeit je Modul</h2>
-                    <p class="auswertung-panel-subtitle">Platzhalter fuer spaetere Gegenueberstellungen einzelner Module und Lernziele.</p>
+                    <p class="auswertung-panel-subtitle">Textuelle Gegenueberstellung der geplanten und erfassten Lernzeit pro Lernziel.</p>
 
-                    <div class="auswertung-bar-list" aria-hidden="true">
-                        <div class="auswertung-bar-row">
-                            <span class="auswertung-bar-label">Wirtschaftsrecht</span>
-                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill auswertung-bar-fill-success" style="width: 88%;"></span></div>
-                            <span class="auswertung-bar-hours">-- h</span>
+                    {% if auswertung_lernziele %}
+                        <div class="auswertung-bar-list">
+                            {% for lernziel in auswertung_lernziele %}
+                                <div class="auswertung-bar-row" data-testid="auswertung-modul-row">
+                                    <span class="auswertung-bar-label">{{ lernziel.modulname }}</span>
+                                    <span class="auswertung-bar-hours">Soll: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
+                                    <span class="auswertung-bar-hours">Ist: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                </div>
+                            {% endfor %}
                         </div>
-                        <div class="auswertung-bar-row">
-                            <span class="auswertung-bar-label">Softwaretechnik</span>
-                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill" style="width: 66%;"></span></div>
-                            <span class="auswertung-bar-hours">-- h</span>
+                    {% else %}
+                        <div class="empty-state">
+                            Noch keine Lernziele vorhanden.
                         </div>
-                        <div class="auswertung-bar-row">
-                            <span class="auswertung-bar-label">Projektmanagement</span>
-                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill" style="width: 48%;"></span></div>
-                            <span class="auswertung-bar-hours">-- h</span>
-                        </div>
-                        <div class="auswertung-bar-row">
-                            <span class="auswertung-bar-label">Datenbanken</span>
-                            <div class="auswertung-bar-track"><span class="auswertung-bar-fill" style="width: 39%;"></span></div>
-                            <span class="auswertung-bar-hours">-- h</span>
-                        </div>
-                    </div>
+                    {% endif %}
                 </div>
             </section>
         </div>

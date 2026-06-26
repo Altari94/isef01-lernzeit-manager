@@ -27,39 +27,20 @@ ERINNERUNGS_PRIORITAETEN = {
 
 def dashboard(request):
     lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
-    lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
     heute = timezone.localdate()
     jetzt = timezone.now()
     aktueller_monat = f"{MONATSNAMEN[heute.month - 1]} {heute.year}"
     deadline_grenze = heute + timedelta(days=7)
     erinnerungen = []
     letzte_lernzeit_session = LernzeitSession.objects.order_by("-endzeit", "-id").first()
+    lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
     aktuelle_monatsplanung = dict(
         Grobplanung.objects.filter(lernziel_id__in=lernziel_ids, monat=aktueller_monat)
         .values_list("lernziel_id", "geplante_stunden")
     )
-
-    geplante_lernzeiten = dict(
-        Grobplanung.objects.filter(lernziel_id__in=lernziel_ids)
-        .values("lernziel_id")
-        .annotate(gesamt=Sum("geplante_stunden"))
-        .values_list("lernziel_id", "gesamt")
-    )
-    erfasste_lernzeiten = dict(
-        LernzeitSession.objects.filter(lernziel_id__in=lernziel_ids)
-        .values("lernziel_id")
-        .annotate(gesamt=Sum("dauer_sekunden"))
-        .values_list("lernziel_id", "gesamt")
-    )
+    summen = _reichere_lernziele_mit_lernzeiten_an(lernziele_liste)
 
     for lernziel in lernziele_liste:
-        lernziel.geplante_lernzeit_stunden = geplante_lernzeiten.get(lernziel.id) or 0
-        lernziel.geplante_lernzeit_stunden_anzeige = f"{lernziel.geplante_lernzeit_stunden} h"
-
-        gesamt_sekunden = erfasste_lernzeiten.get(lernziel.id) or 0
-        lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
-        lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600
-        lernziel.erfasste_lernzeit_stunden_anzeige = f"{lernziel.erfasste_lernzeit_stunden:.2f} h"
         if lernziel.geplante_lernzeit_stunden > 0:
             lernziel.fortschritt_prozent = min(
                 (lernziel.erfasste_lernzeit_stunden / lernziel.geplante_lernzeit_stunden) * 100,
@@ -139,16 +120,19 @@ def dashboard(request):
         {
             "erinnerungen": erinnerungen,
             "lernziele": lernziele_liste,
+            "dashboard_summen": summen,
         },
     )
 
 
 def auswertung(request):
+    lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
+    summen = _reichere_lernziele_mit_lernzeiten_an(lernziele_liste)
     kpi_karten = [
         {
             "titel": "Gesamt Lernzeit",
-            "wert": "-- h",
-            "detail": "Platzhalter fuer die kumulierte Lernzeit.",
+            "wert": f'{summen["erfasste_stunden"]:.2f} h',
+            "detail": f'von {summen["geplante_stunden"]} h geplanter Lernzeit',
             "akzentklasse": "auswertung-kpi-card-primary",
         },
         {
@@ -172,11 +156,6 @@ def auswertung(request):
     ]
 
     soll_ist_monate = ["Jan", "Feb", "Maer", "Apr", "Mai", "Jun"]
-    lernziel_platzhalter = [
-        {"titel": "Gesamtzielerreichung", "detail": "Platzhalter fuer aggregierte Lernziele und Abweichungen."},
-        {"titel": "Meilensteinstatus", "detail": "Platzhalter fuer eine spaetere Priorisierung offener Zwischenziele."},
-        {"titel": "Modulvergleich", "detail": "Platzhalter fuer spaetere Detailauswertungen je Lernziel."},
-    ]
 
     return render(
         request,
@@ -184,9 +163,47 @@ def auswertung(request):
         {
             "kpi_karten": kpi_karten,
             "soll_ist_monate": soll_ist_monate,
-            "lernziel_platzhalter": lernziel_platzhalter,
+            "auswertung_lernziele": lernziele_liste,
+            "auswertung_summen": summen,
         },
     )
+
+
+def _reichere_lernziele_mit_lernzeiten_an(lernziele_liste):
+    lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
+    geplante_lernzeiten = dict(
+        Grobplanung.objects.filter(lernziel_id__in=lernziel_ids)
+        .values("lernziel_id")
+        .annotate(gesamt=Sum("geplante_stunden"))
+        .values_list("lernziel_id", "gesamt")
+    )
+    erfasste_lernzeiten = dict(
+        LernzeitSession.objects.filter(lernziel_id__in=lernziel_ids)
+        .values("lernziel_id")
+        .annotate(gesamt=Sum("dauer_sekunden"))
+        .values_list("lernziel_id", "gesamt")
+    )
+
+    gesamt_geplante_stunden = 0
+    gesamt_erfasste_sekunden = 0
+
+    for lernziel in lernziele_liste:
+        lernziel.geplante_lernzeit_stunden = geplante_lernzeiten.get(lernziel.id) or 0
+        lernziel.geplante_lernzeit_stunden_anzeige = f"{lernziel.geplante_lernzeit_stunden} h"
+
+        gesamt_sekunden = erfasste_lernzeiten.get(lernziel.id) or 0
+        lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
+        lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600
+        lernziel.erfasste_lernzeit_stunden_anzeige = f"{lernziel.erfasste_lernzeit_stunden:.2f} h"
+
+        gesamt_geplante_stunden += lernziel.geplante_lernzeit_stunden
+        gesamt_erfasste_sekunden += gesamt_sekunden
+
+    return {
+        "geplante_stunden": gesamt_geplante_stunden,
+        "erfasste_sekunden": gesamt_erfasste_sekunden,
+        "erfasste_stunden": gesamt_erfasste_sekunden / 3600,
+    }
 
 
 def _sicheres_redirect_ziel(request, ziel):
