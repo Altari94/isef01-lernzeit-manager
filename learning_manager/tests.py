@@ -2199,6 +2199,96 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
         self.assertContains(response, "9 h Lernzeit geplant.")
 
+    def test_mehrere_erinnerungstypen_werden_gemeinsam_und_priorisiert_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+        heute = django_timezone.localdate()
+        aktueller_monat = f"{['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][heute.month - 1]} {heute.year}"
+        Grobplanung.objects.create(lernziel=lernziel, monat=aktueller_monat, geplante_stunden=9)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=4, html=False)
+        self.assertEqual(
+            [erinnerung["typ"] for erinnerung in response.context["erinnerungen"]],
+            ["deadline", "inaktivitaet", "geplante_lernzeit", "offenes_lernziel"],
+        )
+
+    def test_mehrere_erinnerungen_desselben_typs_bleiben_vollstaendig_erhalten(self):
+        erstes_pruefungsdatum = django_timezone.localdate() + timedelta(days=1)
+        zweites_pruefungsdatum = django_timezone.localdate() + timedelta(days=3)
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120, pruefungsdatum=erstes_pruefungsdatum)
+        Lernziel.objects.create(modulname="Datenbanken", workload=90, pruefungsdatum=zweites_pruefungsdatum)
+
+        response = self.client.get(reverse("dashboard"))
+
+        deadline_erinnerungen = [
+            erinnerung for erinnerung in response.context["erinnerungen"] if erinnerung["typ"] == "deadline"
+        ]
+        self.assertEqual(len(deadline_erinnerungen), 2)
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Datenbanken")
+        self.assertContains(response, erstes_pruefungsdatum.strftime("%d.%m.%Y"))
+        self.assertContains(response, zweites_pruefungsdatum.strftime("%d.%m.%Y"))
+
+    def test_reihenfolge_entspricht_definierter_prioritaet(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+        startzeit = django_timezone.now() - timedelta(days=2)
+        endzeit = startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=3600,
+        )
+        heute = django_timezone.localdate()
+        aktueller_monat = f"{['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][heute.month - 1]} {heute.year}"
+        Grobplanung.objects.create(lernziel=lernziel, monat=aktueller_monat, geplante_stunden=6)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(
+            [(erinnerung["typ"], erinnerung["prioritaet"]) for erinnerung in response.context["erinnerungen"]],
+            [
+                ("deadline", 1),
+                ("inaktivitaet", 2),
+                ("geplante_lernzeit", 3),
+                ("offenes_lernziel", 4),
+            ],
+        )
+
+    def test_bestehende_erinnerungsinhalte_bleiben_unveraendert(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+        response = self.client.get(reverse("dashboard"))
+
+        texte = [erinnerung["text"] for erinnerung in response.context["erinnerungen"]]
+        self.assertIn(
+            f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat am {lernziel.pruefungsdatum.strftime("%d.%m.%Y")} eine Prüfung. Bitte plane jetzt gezielt deine Vorbereitung ein.',
+            texte,
+        )
+        self.assertIn(
+            f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat den Status "{lernziel.get_status_display()}". Bearbeite dieses Lernziel weiter.',
+            texte,
+        )
+        self.assertIn(
+            "Erinnerung: Du hast noch keine Lernzeit erfasst. Plane eine neue Lerneinheit.",
+            texte,
+        )
+
     def test_dashboard_shows_existing_uc06_sections(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 

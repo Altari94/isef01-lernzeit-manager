@@ -17,6 +17,12 @@ from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 PLANUNGSFELDER = ["jan", "feb", "maer", "apr", "mai", "jun"]
 MONATSNAMEN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+ERINNERUNGS_PRIORITAETEN = {
+    "deadline": 1,
+    "inaktivitaet": 2,
+    "geplante_lernzeit": 3,
+    "offenes_lernziel": 4,
+}
 
 
 def dashboard(request):
@@ -66,6 +72,8 @@ def dashboard(request):
         if lernziel.pruefungsdatum and heute <= lernziel.pruefungsdatum <= deadline_grenze:
             erinnerungen.append(
                 {
+                    "typ": "deadline",
+                    "prioritaet": ERINNERUNGS_PRIORITAETEN["deadline"],
                     "text": (
                         f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat am '
                         f'{lernziel.pruefungsdatum.strftime("%d.%m.%Y")} eine Prüfung. '
@@ -77,6 +85,8 @@ def dashboard(request):
         if lernziel.status in {Lernziel.STATUS_OFFEN, Lernziel.STATUS_IN_BEARBEITUNG}:
             erinnerungen.append(
                 {
+                    "typ": "offenes_lernziel",
+                    "prioritaet": ERINNERUNGS_PRIORITAETEN["offenes_lernziel"],
                     "text": (
                         f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat den Status '
                         f'"{lernziel.get_status_display()}". Bearbeite dieses Lernziel weiter.'
@@ -88,6 +98,8 @@ def dashboard(request):
         if geplante_stunden_im_aktuellen_monat:
             erinnerungen.append(
                 {
+                    "typ": "geplante_lernzeit",
+                    "prioritaet": ERINNERUNGS_PRIORITAETEN["geplante_lernzeit"],
                     "text": (
                         f'Erinnerung: Für das Lernziel "{lernziel.modulname}" sind im aktuellen Monat '
                         f"{geplante_stunden_im_aktuellen_monat} h Lernzeit geplant. "
@@ -99,6 +111,8 @@ def dashboard(request):
     if letzte_lernzeit_session is None:
         erinnerungen.append(
             {
+                "typ": "inaktivitaet",
+                "prioritaet": ERINNERUNGS_PRIORITAETEN["inaktivitaet"],
                 "text": (
                     "Erinnerung: Du hast noch keine Lernzeit erfasst. "
                     "Plane eine neue Lerneinheit."
@@ -108,12 +122,16 @@ def dashboard(request):
     elif letzte_lernzeit_session.endzeit <= jetzt - timedelta(hours=24):
         erinnerungen.append(
             {
+                "typ": "inaktivitaet",
+                "prioritaet": ERINNERUNGS_PRIORITAETEN["inaktivitaet"],
                 "text": (
                     "Erinnerung: Du hast seit mehr als 24 Stunden keine Lernzeit erfasst. "
                     "Plane eine neue Lerneinheit."
                 ),
             }
         )
+
+    erinnerungen.sort(key=lambda erinnerung: erinnerung["prioritaet"])
 
     return render(
         request,
