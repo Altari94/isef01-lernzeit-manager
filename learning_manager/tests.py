@@ -781,6 +781,32 @@ class AP07DashboardAktualisierungRegressionTests(TestCase):
 
         self.assertEqual(zweite_response.context["lernziele"][0].fortschritt_prozent_anzeige, "50.00 %")
 
+    def test_mehrere_planungen_und_lernzeiten_werden_ohne_doppelte_aggregation_berechnet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Feb 2026", geplante_stunden=3)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Maer 2026", geplante_stunden=3)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 13, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+        lernziel_aus_context = response.context["lernziele"][0]
+
+        self.assertEqual(lernziel_aus_context.geplante_lernzeit_stunden, 10)
+        self.assertEqual(lernziel_aus_context.erfasste_lernzeit_sekunden, 7200)
+        self.assertEqual(lernziel_aus_context.erfasste_lernzeit_stunden_anzeige, "2.00 h")
+        self.assertEqual(lernziel_aus_context.fortschritt_prozent_anzeige, "20.00 %")
+
     def test_es_werden_keine_veralteten_dashboard_daten_angezeigt(self):
         lernziel = Lernziel.objects.create(
             modulname="Softwaretechnik",
