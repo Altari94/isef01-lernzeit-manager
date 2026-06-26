@@ -28,18 +28,15 @@
             <section class="card auswertung-panel" data-testid="auswertung-soll-ist-bereich" aria-labelledby="auswertung-soll-ist-heading">
                 <div class="card-body">
                     <h2 id="auswertung-soll-ist-heading" class="auswertung-panel-title">Soll / Ist-Vergleich</h2>
-                    <p class="auswertung-panel-subtitle">Vorbereitete Flaeche fuer eine spaetere Gegenueberstellung von geplanter und erfasster Lernzeit je Monat.</p>
+                    <p class="auswertung-panel-subtitle">Gruppiertes Balkendiagramm mit geplanter und erfasster Lernzeit je Lernziel.</p>
 
-                    <div class="auswertung-chart-placeholder" aria-hidden="true">
-                        {% for monat in soll_ist_monate %}
-                            <div class="auswertung-chart-group" data-testid="auswertung-soll-ist-monat">
-                                <div class="auswertung-chart-bars">
-                                    <span class="auswertung-chart-bar" style="height: 72%;"></span>
-                                    <span class="auswertung-chart-bar auswertung-chart-bar-dark" style="height: 58%;"></span>
-                                </div>
-                                <span class="auswertung-chart-month">{{ monat }}</span>
-                            </div>
-                        {% endfor %}
+                    <div class="auswertung-chart-shell" data-testid="auswertung-chart-shell">
+                        <canvas
+                            id="auswertung-soll-ist-chart"
+                            data-testid="auswertung-chart-canvas"
+                            aria-label="Soll- und Ist-Lernzeit je Lernziel"
+                            role="img"
+                        ></canvas>
                     </div>
                 </div>
             </section>
@@ -109,4 +106,64 @@
         </div>
     </div>
 </section>
+{{ auswertung_chart_daten|json_script:"auswertung-chart-daten" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const auswertungChartCanvas = document.getElementById("auswertung-soll-ist-chart");
+    const auswertungChartDataElement = document.getElementById("auswertung-chart-daten");
+
+    if (auswertungChartCanvas && auswertungChartDataElement && window.Chart) {
+        const auswertungChartData = JSON.parse(auswertungChartDataElement.textContent);
+
+        new Chart(auswertungChartCanvas, {
+            type: "bar",
+            data: {
+                labels: auswertungChartData.labels,
+                datasets: [
+                    {
+                        label: "Soll (Stunden)",
+                        data: auswertungChartData.soll_stunden,
+                        backgroundColor: "#b8d6f2",
+                        borderColor: "#5a9be7",
+                        borderWidth: 1,
+                        borderRadius: 8,
+                    },
+                    {
+                        label: "Ist (Stunden)",
+                        data: auswertungChartData.ist_stunden,
+                        backgroundColor: "#22365f",
+                        borderColor: "#17294d",
+                        borderWidth: 1,
+                        borderRadius: 8,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Lernziele",
+                        },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Lernstunden",
+                        },
+                    },
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top",
+                    },
+                },
+            },
+        });
+    }
+</script>
 {% endblock %}

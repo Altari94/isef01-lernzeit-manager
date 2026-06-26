@@ -2849,6 +2849,97 @@ class AP03AbweichungRegressionTests(TestCase):
         self.assertContains(response, "-75.00 %")
 
 
+class AP04SollIstChartRegressionTests(TestCase):
+    def test_auswertungsseite_laedt_mit_chart_weiterhin_erfolgreich(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<h1>Auswertung</h1>", html=False)
+
+    def test_chart_js_wird_nur_auf_auswertungsseite_eingebunden(self):
+        response = self.client.get(reverse("auswertung"))
+        dashboard_response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "chart.umd.min.js")
+        self.assertNotContains(dashboard_response, "chart.umd.min.js")
+
+    def test_diagramm_canvas_ist_vorhanden(self):
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'data-testid="auswertung-chart-canvas"', html=False)
+        self.assertContains(response, 'id="auswertung-soll-ist-chart"', html=False)
+
+    def test_alle_lernziele_werden_an_das_diagramm_uebergeben(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Lernziel.objects.create(modulname="Datenbanken", workload=90)
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(
+            response.context["auswertung_chart_daten"]["labels"],
+            ["Datenbanken", "Softwaretechnik"],
+        )
+
+    def test_soll_und_ist_datensaetze_haben_dieselbe_anzahl_an_eintraegen(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Lernziel.objects.create(modulname="Datenbanken", workload=90)
+
+        response = self.client.get(reverse("auswertung"))
+
+        chart_daten = response.context["auswertung_chart_daten"]
+        self.assertEqual(len(chart_daten["labels"]), len(chart_daten["soll_stunden"]))
+        self.assertEqual(len(chart_daten["labels"]), len(chart_daten["ist_stunden"]))
+
+    def test_reihenfolge_der_lernziele_bleibt_konsistent(self):
+        Lernziel.objects.create(modulname="Erstes Modul", workload=60)
+        Lernziel.objects.create(modulname="Zweites Modul", workload=70)
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertEqual(
+            [lernziel.modulname for lernziel in response.context["auswertung_lernziele"]],
+            response.context["auswertung_chart_daten"]["labels"],
+        )
+
+    def test_nullwerte_werden_korrekt_ans_diagramm_uebergeben(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("auswertung"))
+
+        chart_daten = response.context["auswertung_chart_daten"]
+        self.assertEqual(chart_daten["soll_stunden"], [0])
+        self.assertEqual(chart_daten["ist_stunden"], [0.0])
+
+    def test_mehrere_lernziele_werden_korrekt_visualisiert(self):
+        erstes_lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zweites_lernziel = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        Grobplanung.objects.create(lernziel=erstes_lernziel, monat="Jan 2026", geplante_stunden=10)
+        Grobplanung.objects.create(lernziel=zweites_lernziel, monat="Jan 2026", geplante_stunden=7)
+        LernzeitSession.objects.create(
+            lernziel=erstes_lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+        LernzeitSession.objects.create(
+            lernziel=zweites_lernziel,
+            startzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 12, 30, tzinfo=timezone.utc),
+            dauer_sekunden=5400,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        chart_daten = response.context["auswertung_chart_daten"]
+        self.assertEqual(chart_daten["labels"], ["Datenbanken", "Softwaretechnik"])
+        self.assertEqual(chart_daten["soll_stunden"], [7, 10])
+        self.assertEqual(chart_daten["ist_stunden"], [1.5, 2.0])
+        self.assertContains(response, "Soll (Stunden)")
+        self.assertContains(response, "Ist (Stunden)")
+        self.assertContains(response, "Lernziele")
+        self.assertContains(response, "Lernstunden")
+
+
 class AP06LernzeitSpeichernRegressionTests(TestCase):
     def test_widget_uses_submit_button_for_real_save_flow(self):
         response = self.client.get(reverse("lernziele"))

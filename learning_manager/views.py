@@ -128,6 +128,11 @@ def dashboard(request):
 def auswertung(request):
     lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
     summen = _reichere_lernziele_mit_lernzeiten_an(lernziele_liste)
+    chart_daten = {
+        "labels": [lernziel.modulname for lernziel in lernziele_liste],
+        "soll_stunden": [lernziel.geplante_lernzeit_stunden for lernziel in lernziele_liste],
+        "ist_stunden": [round(lernziel.erfasste_lernzeit_stunden, 2) for lernziel in lernziele_liste],
+    }
     kpi_karten = [
         {
             "titel": "Gesamt Lernzeit",
@@ -162,9 +167,9 @@ def auswertung(request):
         "learning_manager/auswertung.html",
         {
             "kpi_karten": kpi_karten,
-            "soll_ist_monate": soll_ist_monate,
             "auswertung_lernziele": lernziele_liste,
             "auswertung_summen": summen,
+            "auswertung_chart_daten": chart_daten,
         },
     )
 

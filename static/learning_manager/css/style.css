@@ -1116,6 +1116,12 @@ textarea:focus {
     overflow: hidden;
 }
 
+.auswertung-chart-shell {
+    position: relative;
+    min-height: 360px;
+    margin-top: 20px;
+}
+
 .auswertung-chart-placeholder {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1246,6 +1252,10 @@ textarea:focus {
 }
 
 @media (max-width: 767.98px) {
+    .auswertung-chart-shell {
+        min-height: 300px;
+    }
+
     .auswertung-chart-placeholder {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         min-height: auto;
@@ -1261,6 +1271,10 @@ textarea:focus {
     .auswertung-kpi-card .card-body,
     .auswertung-panel .card-body {
         padding: 22px 18px;
+    }
+
+    .auswertung-chart-shell {
+        min-height: 260px;
     }
 
     .auswertung-chart-placeholder {
