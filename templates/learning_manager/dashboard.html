@@ -1,0 +1,173 @@
+{% extends "learning_manager/base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>Dashboard</h1>
+    <p>Sommersemester 2026 - Woche --</p>
+</section>
+
+<section class="dashboard-layout d-grid gap-3">
+    <section aria-labelledby="erinnerungen-heading">
+        <h2 id="erinnerungen-heading" class="h6 text-uppercase text-secondary mb-3">Erinnerungen</h2>
+        <div class="alert alert-warning dashboard-reminder mb-0" role="alert" data-testid="dashboard-erinnerungen-alert">
+            <span class="dashboard-reminder-text">
+                Aktuell liegen keine Erinnerungen vor.
+            </span>
+        </div>
+    </section>
+
+    <div class="row g-3 dashboard-metrics">
+        <div class="col-12 col-sm-6 col-md-3">
+            <article class="card h-100 dashboard-metric-card dashboard-metric-card-blue">
+                <div class="card-body">
+                    <h2 class="card-title">Lernzeit diese Woche</h2>
+                    <p class="dashboard-metric-value">-</p>
+                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+            <article class="card h-100 dashboard-metric-card dashboard-metric-card-dark">
+                <div class="card-body">
+                    <h2 class="card-title">Aktive Lernziele</h2>
+                    <p class="dashboard-metric-value">-</p>
+                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+            <article class="card h-100 dashboard-metric-card dashboard-metric-card-green">
+                <div class="card-body">
+                    <h2 class="card-title">Ø Zielerreichung</h2>
+                    <p class="dashboard-metric-value">-</p>
+                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-3">
+            <article class="card h-100 dashboard-metric-card dashboard-metric-card-orange">
+                <div class="card-body">
+                    <h2 class="card-title">Naechste Pruefung</h2>
+                    <p class="dashboard-metric-value">-</p>
+                    <p class="dashboard-metric-detail">Noch keine Daten</p>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <div class="row g-3 dashboard-panels">
+        <div class="col-12 col-md-6">
+            <div class="card h-100 dashboard-panel">
+                <div class="card-body">
+                    <h2 class="card-title">Fortschritt je Modul</h2>
+
+                    {% if lernziele %}
+                        <div class="list-group list-group-flush dashboard-progress-list">
+                            {% for lernziel in lernziele %}
+                                <div class="list-group-item bg-transparent px-0 dashboard-progress-row" data-testid="dashboard-progress-row">
+                                    <div class="row g-3 align-items-center">
+                                        <div class="col-12 col-md-3">
+                                            <span class="dashboard-progress-label">{{ lernziel.modulname }}</span>
+                                        </div>
+                                        <div class="col-12 col-md-5">
+                                            <div class="progress dashboard-progress-bar" role="progressbar" aria-label="Fortschritt {{ lernziel.modulname }}" aria-valuenow="{{ lernziel.fortschritt_prozent|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+                                                <div class="progress-bar dashboard-progress-bar-fill" style="width: {{ lernziel.fortschritt_prozent }}%;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-md-2 text-md-end">
+                                            <span class="dashboard-progress-value">{{ lernziel.fortschritt_prozent_anzeige }}</span>
+                                        </div>
+                                        <div class="col-6 col-md-2 text-end">
+                                            <span class="badge rounded-pill status-badge status-{{ lernziel.status }}" data-status="{{ lernziel.status }}">
+                                                {{ lernziel.get_status_display }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            Noch keine Lernziele vorhanden.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <div class="card h-100 dashboard-panel">
+                <div class="card-body">
+                    <h2 class="card-title">Aktuelle Lernziele</h2>
+
+                    {% if lernziele %}
+                        <div class="list-group list-group-flush dashboard-goal-list">
+                            {% for lernziel in lernziele %}
+                                <div class="list-group-item bg-transparent px-0 dashboard-goal-list-item" data-testid="dashboard-goal-item">
+                                    <div class="d-flex align-items-start gap-3">
+                                        <span class="goal-marker {% if lernziel.status == lernziel.STATUS_ABGESCHLOSSEN or lernziel.status == lernziel.STATUS_ERREICHT %}goal-marker-complete{% else %}goal-marker-incomplete{% endif %}"></span>
+
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex align-items-center justify-content-between gap-3 dashboard-goal-row-head">
+                                                <strong class="dashboard-goal-row-title">{{ lernziel.modulname }}</strong>
+                                                <span class="badge rounded-pill status-badge status-{{ lernziel.status }}" data-status="{{ lernziel.status }}">
+                                                    {{ lernziel.get_status_display }}
+                                                </span>
+                                            </div>
+
+                                            <div class="d-flex align-items-center gap-2 flex-wrap dashboard-goal-metrics-inline">
+                                                <span class="dashboard-goal-meta">Geplante Lernzeit: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
+                                                <span class="dashboard-goal-meta">Erfasste Lernzeit: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
+                                                <span class="dashboard-goal-meta">Fortschritt: {{ lernziel.fortschritt_prozent_anzeige }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            Noch keine Lernziele vorhanden.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card dashboard-sessions-card">
+        <div class="card-body">
+            <h2 class="card-title">Heutige Lernsitzungen</h2>
+
+            {% if lernziele %}
+                <div class="list-group list-group-flush dashboard-session-list">
+                    {% for lernziel in lernziele %}
+                        <div class="list-group-item bg-transparent px-0 dashboard-session-row">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-12 col-md-6">
+                                    <span class="dashboard-session-title">{{ lernziel.modulname }}</span>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <span class="dashboard-session-time">Noch keine Daten</span>
+                                </div>
+                                <div class="col-6 col-md-3 text-md-end">
+                                    <span class="dashboard-session-duration">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    Noch keine Lernziele vorhanden.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

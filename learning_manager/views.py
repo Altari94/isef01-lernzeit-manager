@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import date
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from django.db.models import Sum
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -16,6 +17,49 @@ from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 PLANUNGSFELDER = ["jan", "feb", "maer", "apr", "mai", "jun"]
 MONATSNAMEN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+
+
+def dashboard(request):
+    lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
+    lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
+
+    geplante_lernzeiten = dict(
+        Grobplanung.objects.filter(lernziel_id__in=lernziel_ids)
+        .values("lernziel_id")
+        .annotate(gesamt=Sum("geplante_stunden"))
+        .values_list("lernziel_id", "gesamt")
+    )
+    erfasste_lernzeiten = dict(
+        LernzeitSession.objects.filter(lernziel_id__in=lernziel_ids)
+        .values("lernziel_id")
+        .annotate(gesamt=Sum("dauer_sekunden"))
+        .values_list("lernziel_id", "gesamt")
+    )
+
+    for lernziel in lernziele_liste:
+        lernziel.geplante_lernzeit_stunden = geplante_lernzeiten.get(lernziel.id) or 0
+        lernziel.geplante_lernzeit_stunden_anzeige = f"{lernziel.geplante_lernzeit_stunden} h"
+
+        gesamt_sekunden = erfasste_lernzeiten.get(lernziel.id) or 0
+        lernziel.erfasste_lernzeit_sekunden = gesamt_sekunden
+        lernziel.erfasste_lernzeit_stunden = gesamt_sekunden / 3600
+        lernziel.erfasste_lernzeit_stunden_anzeige = f"{lernziel.erfasste_lernzeit_stunden:.2f} h"
+        if lernziel.geplante_lernzeit_stunden > 0:
+            lernziel.fortschritt_prozent = min(
+                (lernziel.erfasste_lernzeit_stunden / lernziel.geplante_lernzeit_stunden) * 100,
+                100,
+            )
+        else:
+            lernziel.fortschritt_prozent = 0
+        lernziel.fortschritt_prozent_anzeige = f"{lernziel.fortschritt_prozent:.2f} %"
+
+    return render(
+        request,
+        "learning_manager/dashboard.html",
+        {
+            "lernziele": lernziele_liste,
+        },
+    )
 
 
 def _sicheres_redirect_ziel(request, ziel):

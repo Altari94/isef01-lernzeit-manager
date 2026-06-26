@@ -1858,6 +1858,103 @@ class AP02StoppuhrWidgetRegressionTests(TestCase):
         self.assertIn("lernzeitManager.stoppuhrState", script_content)
 
 
+class AP01DashboardRegressionTests(TestCase):
+    def test_dashboard_page_loads_successfully(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<h1>Dashboard</h1>", html=False)
+        self.assertTemplateUsed(response, "learning_manager/dashboard.html")
+
+    def test_root_url_also_renders_dashboard(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<h1>Dashboard</h1>", html=False)
+
+    def test_erinnerungsbereich_is_visible_on_dashboard(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'id="erinnerungen-heading"', html=False)
+        self.assertContains(response, ">Erinnerungen<", html=False)
+        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+
+    def test_dashboard_contains_bootstrap_alert_for_reminders(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(
+            response,
+            'class="alert alert-warning dashboard-reminder mb-0"',
+            html=False,
+        )
+        self.assertContains(response, 'role="alert"', html=False)
+
+    def test_dashboard_shows_existing_uc06_sections(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Lernzeit diese Woche")
+        self.assertContains(response, "Aktive Lernziele")
+        self.assertContains(response, "Ø Zielerreichung")
+        self.assertContains(response, "Naechste Pruefung")
+        self.assertContains(response, "Fortschritt je Modul")
+        self.assertContains(response, "Aktuelle Lernziele")
+        self.assertContains(response, "Heutige Lernsitzungen")
+
+    def test_dashboard_shows_calculated_goal_metrics_and_progress(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_IN_BEARBEITUNG,
+        )
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=8)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Softwaretechnik")
+        self.assertContains(response, "Geplante Lernzeit: 8 h")
+        self.assertContains(response, "Erfasste Lernzeit: 2.00 h")
+        self.assertContains(response, "Fortschritt: 25.00 %")
+        self.assertContains(response, 'data-status="in_bearbeitung"', html=False)
+        self.assertContains(response, 'class="progress dashboard-progress-bar"', html=False)
+        self.assertContains(response, 'style="width: 25.0%;"', html=False)
+
+    def test_dashboard_caps_progress_at_hundred_percent(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=2)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 13, 0, tzinfo=timezone.utc),
+            dauer_sekunden=14400,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.context["lernziele"][0].fortschritt_prozent, 100)
+        self.assertContains(response, "100.00 %")
+
+    def test_existing_base_dashboard_features_remain_available(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'href="/dashboard/" class="active"', html=False)
+        self.assertContains(response, 'href="/lernziele/"', html=False)
+        self.assertContains(response, 'href="/planung/"', html=False)
+        self.assertContains(response, 'id="stoppuhr-widget"', html=False)
+        self.assertContains(response, ">Softwaretechnik</option>", html=False)
+        self.assertContains(response, 'data-testid="dashboard-goal-item"', html=False)
+        self.assertContains(response, 'data-testid="dashboard-progress-row"', html=False)
+
+
 class AP06LernzeitSpeichernRegressionTests(TestCase):
     def test_widget_uses_submit_button_for_real_save_flow(self):
         response = self.client.get(reverse("lernziele"))

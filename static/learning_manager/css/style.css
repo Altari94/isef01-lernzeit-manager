@@ -855,3 +855,199 @@ textarea:focus {
         gap: 16px;
     }
 }
+
+/* Dashboard layout and metric panels from UC06. */
+.page:has(.dashboard-layout) {
+    max-width: 1760px;
+    padding: 88px 6vw 72px;
+}
+
+.page .dashboard-layout {
+    margin-top: 32px;
+    display: grid;
+    gap: 20px;
+}
+
+.page .dashboard-reminder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 14px;
+    padding: 16px 18px;
+    border: 1px solid #f0c9a6;
+    color: #8a4b08;
+    background: #fff3cd;
+}
+
+.page .dashboard-reminder-text {
+    font-size: 14px;
+}
+
+.page .dashboard-metrics {
+    display: flex;
+    gap: 0;
+}
+
+.page .dashboard-metric-card {
+    min-height: 128px;
+    padding: 0;
+    box-shadow: 0 14px 36px rgba(24, 41, 76, 0.04);
+}
+
+.page .dashboard-metric-card .card-body {
+    padding: 20px 26px 22px;
+}
+
+.page .dashboard-metric-card h2,
+.page .dashboard-panel h2,
+.page .dashboard-sessions-card h2 {
+    margin: 0 0 14px;
+    color: #747b92;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+}
+
+.page .dashboard-metric-card-blue {
+    border-color: #5a9be7;
+}
+
+.page .dashboard-metric-card-dark {
+    border-color: #273b68;
+}
+
+.page .dashboard-metric-card-green {
+    border-color: #3d9b5d;
+}
+
+.page .dashboard-metric-card-orange {
+    border-color: #ff5b1f;
+}
+
+.page .dashboard-metric-value {
+    margin: 0;
+    color: #17294d;
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.page .dashboard-metric-detail {
+    margin: 8px 0 0;
+    color: #66708a;
+    font-size: 14px;
+}
+
+.page .dashboard-panels {
+    display: flex;
+    gap: 0;
+}
+
+.page .dashboard-panel {
+    min-height: 342px;
+    padding: 0;
+}
+
+.page .dashboard-sessions-card {
+    min-height: 172px;
+    padding: 0;
+}
+
+.page .dashboard-panel .card-body,
+.page .dashboard-sessions-card .card-body {
+    padding: 28px 28px 24px;
+}
+
+.page .dashboard-progress-row {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid #ece2ca;
+}
+
+.page .dashboard-progress-row:last-child {
+    border-bottom: 0;
+}
+
+.page .dashboard-progress-label,
+.page .dashboard-session-title,
+.page .dashboard-goal-row-title {
+    color: #151b31;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.page .dashboard-progress-value {
+    color: #66708a;
+    font-size: 14px;
+}
+
+.page .dashboard-progress-bar {
+    height: 7px;
+    background: #eee7d7;
+    border-radius: 999px;
+}
+
+.page .dashboard-progress-bar-fill {
+    background: #1e2d4f;
+    border-radius: inherit;
+}
+
+.page .dashboard-goal-list-item {
+    padding: 14px 0;
+    border-bottom: 1px solid #ece2ca;
+}
+
+.page .dashboard-goal-list-item:last-child {
+    border-bottom: 0;
+}
+
+.page .dashboard-goal-row-head {
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.page .dashboard-goal-metrics-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.page .dashboard-goal-meta {
+    margin: 0;
+    color: #66708a;
+    font-size: 14px;
+}
+
+.page .dashboard-goal-meta + .dashboard-goal-meta::before {
+    content: "·";
+    margin-right: 8px;
+}
+
+.page .dashboard-session-row {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid #ece2ca;
+}
+
+.page .dashboard-session-row:last-child {
+    border-bottom: 0;
+}
+
+.page .dashboard-session-time {
+    color: #66708a;
+    font-size: 14px;
+}
+
+.page .dashboard-session-duration {
+    color: #17294d;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+    .page:has(.dashboard-layout) {
+        padding: 40px 18px 32px;
+    }
+
+    .page .dashboard-progress-value {
+        text-align: left;
+    }
+}
