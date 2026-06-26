@@ -1878,7 +1878,7 @@ class AP01DashboardRegressionTests(TestCase):
 
         self.assertContains(response, 'id="erinnerungen-heading"', html=False)
         self.assertContains(response, ">Erinnerungen<", html=False)
-        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
 
     def test_dashboard_contains_bootstrap_alert_for_reminders(self):
         response = self.client.get(reverse("dashboard"))
@@ -1900,10 +1900,11 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=3, html=False)
         self.assertContains(response, "Softwaretechnik")
         self.assertContains(response, pruefungsdatum.strftime("%d.%m.%Y"))
         self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
 
     def test_mehrere_pruefungen_innerhalb_der_frist_werden_alle_angezeigt(self):
         erstes_pruefungsdatum = django_timezone.localdate() + timedelta(days=1)
@@ -1921,11 +1922,12 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=4, html=False)
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=5, html=False)
         self.assertContains(response, "Softwaretechnik")
         self.assertContains(response, "Datenbanken")
         self.assertContains(response, erstes_pruefungsdatum.strftime("%d.%m.%Y"))
         self.assertContains(response, zweites_pruefungsdatum.strftime("%d.%m.%Y"))
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
 
     def test_pruefungsdatum_ausserhalb_der_frist_zeigt_keine_erinnerung(self):
         Lernziel.objects.create(
@@ -1987,8 +1989,9 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
         self.assertNotContains(response, "Bearbeite dieses Lernziel weiter.")
+        self.assertNotContains(response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
 
     def test_lernziel_mit_status_abgeschlossen_zeigt_keine_status_erinnerung(self):
         Lernziel.objects.create(
@@ -1999,8 +2002,9 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, "Aktuell liegen keine Erinnerungen vor.")
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
         self.assertNotContains(response, "Bearbeite dieses Lernziel weiter.")
+        self.assertNotContains(response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
 
     def test_mehrere_offene_lernziele_werden_als_mehrere_erinnerungen_angezeigt(self):
         Lernziel.objects.create(
@@ -2016,11 +2020,12 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=3, html=False)
         self.assertContains(response, "Softwaretechnik")
         self.assertContains(response, "Datenbanken")
         self.assertContains(response, "Offen")
         self.assertContains(response, "In Bearbeitung")
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
 
     def test_deadline_erinnerungen_bleiben_neben_status_erinnerungen_erhalten(self):
         Lernziel.objects.create(
@@ -2032,9 +2037,94 @@ class AP01DashboardRegressionTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=2, html=False)
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=3, html=False)
         self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
         self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
+
+    def test_keine_lernzeit_vorhanden_zeigt_inaktivitaets_erinnerung(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Du hast noch keine Lernzeit erfasst.")
+        self.assertContains(response, "Plane eine neue Lerneinheit.")
+
+    def test_letzte_lernzeit_aelter_als_24_stunden_zeigt_inaktivitaets_erinnerung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        startzeit = django_timezone.now() - timedelta(days=2, hours=1)
+        endzeit = startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
+        self.assertContains(response, "Plane eine neue Lerneinheit.")
+
+    def test_letzte_lernzeit_innerhalb_von_24_stunden_zeigt_keine_inaktivitaets_erinnerung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        startzeit = django_timezone.now() - timedelta(hours=2)
+        endzeit = startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertNotContains(response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
+        self.assertNotContains(response, "Du hast noch keine Lernzeit erfasst.")
+
+    def test_bei_mehreren_sessions_wird_nur_die_aktuellste_bewertet(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        alte_startzeit = django_timezone.now() - timedelta(days=3)
+        alte_endzeit = alte_startzeit + timedelta(hours=1)
+        neue_startzeit = django_timezone.now() - timedelta(hours=3)
+        neue_endzeit = neue_startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=alte_startzeit,
+            endzeit=alte_endzeit,
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=neue_startzeit,
+            endzeit=neue_endzeit,
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertNotContains(response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
+
+    def test_inaktivitaet_wird_zusammen_mit_deadline_und_status_erinnerungen_angezeigt(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            status=Lernziel.STATUS_OFFEN,
+            pruefungsdatum=django_timezone.localdate() + timedelta(days=2),
+        )
+        startzeit = django_timezone.now() - timedelta(days=2)
+        endzeit = startzeit + timedelta(hours=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=startzeit,
+            endzeit=endzeit,
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, 'data-testid="dashboard-erinnerungen-alert"', count=3, html=False)
+        self.assertContains(response, "Bitte plane jetzt gezielt deine Vorbereitung ein.")
+        self.assertContains(response, "Bearbeite dieses Lernziel weiter.")
+        self.assertContains(response, "Du hast seit mehr als 24 Stunden keine Lernzeit erfasst.")
 
     def test_dashboard_shows_existing_uc06_sections(self):
         Lernziel.objects.create(modulname="Softwaretechnik", workload=120)

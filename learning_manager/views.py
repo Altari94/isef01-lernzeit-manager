@@ -23,8 +23,10 @@ def dashboard(request):
     lernziele_liste = list(Lernziel.objects.order_by("-erstellt_am"))
     lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
     heute = timezone.localdate()
+    jetzt = timezone.now()
     deadline_grenze = heute + timedelta(days=7)
     erinnerungen = []
+    letzte_lernzeit_session = LernzeitSession.objects.order_by("-endzeit", "-id").first()
 
     geplante_lernzeiten = dict(
         Grobplanung.objects.filter(lernziel_id__in=lernziel_ids)
@@ -76,6 +78,25 @@ def dashboard(request):
                     ),
                 }
             )
+
+    if letzte_lernzeit_session is None:
+        erinnerungen.append(
+            {
+                "text": (
+                    "Erinnerung: Du hast noch keine Lernzeit erfasst. "
+                    "Plane eine neue Lerneinheit."
+                ),
+            }
+        )
+    elif letzte_lernzeit_session.endzeit <= jetzt - timedelta(hours=24):
+        erinnerungen.append(
+            {
+                "text": (
+                    "Erinnerung: Du hast seit mehr als 24 Stunden keine Lernzeit erfasst. "
+                    "Plane eine neue Lerneinheit."
+                ),
+            }
+        )
 
     return render(
         request,
