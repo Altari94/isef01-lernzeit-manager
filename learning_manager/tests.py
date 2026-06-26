@@ -2940,6 +2940,153 @@ class AP04SollIstChartRegressionTests(TestCase):
         self.assertContains(response, "Lernstunden")
 
 
+class AP05PlanungsstandRegressionTests(TestCase):
+    def test_lernziel_im_plan_erhaelt_passende_bewertung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=2)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.planungsstand, "im_plan")
+        self.assertEqual(auswertung_lernziel.planungsstand_anzeige, "Im Plan")
+        self.assertEqual(auswertung_lernziel.planungsstand_badge, "bg-success")
+
+    def test_lernziel_hinter_der_planung_erhaelt_passende_bewertung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=5)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.planungsstand, "hinter_planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_anzeige, "Hinter Planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_badge, "bg-warning text-dark")
+
+    def test_lernziel_ueber_der_planung_erhaelt_passende_bewertung(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=1)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.planungsstand, "ueber_planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_anzeige, "Ueber Planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_badge, "bg-info text-dark")
+
+    def test_lernziel_ohne_planung_erhaelt_keine_planung_bewertung(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.planungsstand, "keine_planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_anzeige, "Keine Planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_badge, "bg-secondary")
+
+    def test_mehrere_lernziele_erhalten_unterschiedliche_bewertungen(self):
+        im_plan = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        hinter_planung = Lernziel.objects.create(modulname="Datenbanken", workload=90)
+        ueber_planung = Lernziel.objects.create(modulname="Projektmanagement", workload=60)
+        keine_planung = Lernziel.objects.create(modulname="Wirtschaftsrecht", workload=30)
+
+        Grobplanung.objects.create(lernziel=im_plan, monat="Jan 2026", geplante_stunden=2)
+        Grobplanung.objects.create(lernziel=hinter_planung, monat="Jan 2026", geplante_stunden=4)
+        Grobplanung.objects.create(lernziel=ueber_planung, monat="Jan 2026", geplante_stunden=1)
+
+        LernzeitSession.objects.create(
+            lernziel=im_plan,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 11, 0, tzinfo=timezone.utc),
+            dauer_sekunden=7200,
+        )
+        LernzeitSession.objects.create(
+            lernziel=hinter_planung,
+            startzeit=datetime(2026, 6, 24, 12, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 13, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+        LernzeitSession.objects.create(
+            lernziel=ueber_planung,
+            startzeit=datetime(2026, 6, 24, 14, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 16, 30, tzinfo=timezone.utc),
+            dauer_sekunden=9000,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        lernziele_nach_name = {
+            lernziel.modulname: lernziel for lernziel in response.context["auswertung_lernziele"]
+        }
+        self.assertEqual(lernziele_nach_name["Softwaretechnik"].planungsstand_anzeige, "Im Plan")
+        self.assertEqual(lernziele_nach_name["Datenbanken"].planungsstand_anzeige, "Hinter Planung")
+        self.assertEqual(lernziele_nach_name["Projektmanagement"].planungsstand_anzeige, "Ueber Planung")
+        self.assertEqual(lernziele_nach_name["Wirtschaftsrecht"].planungsstand_anzeige, "Keine Planung")
+
+    def test_bewertung_wird_korrekt_im_template_ausgegeben(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=5)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 0, tzinfo=timezone.utc),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        self.assertContains(response, 'data-testid="auswertung-planungsstand-badge"', html=False)
+        self.assertContains(response, 'data-testid="auswertung-detail-planungsstand"', html=False)
+        self.assertContains(response, 'data-planungsstand="hinter_planung"', html=False)
+        self.assertContains(response, "Hinter Planung")
+        self.assertContains(response, "bg-warning text-dark")
+
+    def test_bestehende_soll_ist_werte_bleiben_unveraendert(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=5)
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=datetime(2026, 6, 24, 9, 0, tzinfo=timezone.utc),
+            endzeit=datetime(2026, 6, 24, 10, 30, tzinfo=timezone.utc),
+            dauer_sekunden=5400,
+        )
+
+        response = self.client.get(reverse("auswertung"))
+
+        auswertung_lernziel = response.context["auswertung_lernziele"][0]
+        self.assertEqual(auswertung_lernziel.geplante_lernzeit_stunden, 5)
+        self.assertEqual(auswertung_lernziel.erfasste_lernzeit_stunden_anzeige, "1.50 h")
+        self.assertEqual(auswertung_lernziel.abweichung_stunden_anzeige, "-3.50 h")
+
+    def test_dashboard_bleibt_unveraendert(self):
+        Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "<h1>Dashboard</h1>", html=False)
+        self.assertNotContains(response, "Hinter Planung")
+        self.assertNotContains(response, "Im Plan")
+        self.assertNotContains(response, "Ueber Planung")
+
+
 class AP06LernzeitSpeichernRegressionTests(TestCase):
     def test_widget_uses_submit_button_for_real_save_flow(self):
         response = self.client.get(reverse("lernziele"))

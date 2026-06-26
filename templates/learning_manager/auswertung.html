@@ -56,7 +56,16 @@
                                 <article class="auswertung-placeholder-item" data-testid="auswertung-lernziel-item">
                                     <span class="auswertung-placeholder-marker"></span>
                                     <div class="auswertung-placeholder-copy">
-                                        <h3 class="auswertung-placeholder-heading">{{ lernziel.modulname }}</h3>
+                                        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                                            <h3 class="auswertung-placeholder-heading mb-0">{{ lernziel.modulname }}</h3>
+                                            <span
+                                                class="badge rounded-pill {{ lernziel.planungsstand_badge }}"
+                                                data-testid="auswertung-planungsstand-badge"
+                                                data-planungsstand="{{ lernziel.planungsstand }}"
+                                            >
+                                                {{ lernziel.planungsstand_anzeige }}
+                                            </span>
+                                        </div>
                                         <p class="auswertung-placeholder-text">
                                             Soll: <span data-testid="auswertung-sollwert">{{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
                                             · Ist: <span data-testid="auswertung-istwert">{{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
@@ -93,6 +102,9 @@
                                     <span class="auswertung-bar-hours">Soll: {{ lernziel.geplante_lernzeit_stunden_anzeige }}</span>
                                     <span class="auswertung-bar-hours">Ist: {{ lernziel.erfasste_lernzeit_stunden_anzeige }}</span>
                                     <span class="auswertung-bar-hours">Abweichung: {{ lernziel.abweichung_stunden_anzeige }} ({{ lernziel.abweichung_prozent_anzeige }})</span>
+                                    <span class="badge rounded-pill {{ lernziel.planungsstand_badge }}" data-testid="auswertung-detail-planungsstand">
+                                        {{ lernziel.planungsstand_anzeige }}
+                                    </span>
                                 </div>
                             {% endfor %}
                         </div>
