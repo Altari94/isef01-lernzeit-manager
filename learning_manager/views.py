@@ -24,9 +24,14 @@ def dashboard(request):
     lernziel_ids = [lernziel.id for lernziel in lernziele_liste]
     heute = timezone.localdate()
     jetzt = timezone.now()
+    aktueller_monat = f"{MONATSNAMEN[heute.month - 1]} {heute.year}"
     deadline_grenze = heute + timedelta(days=7)
     erinnerungen = []
     letzte_lernzeit_session = LernzeitSession.objects.order_by("-endzeit", "-id").first()
+    aktuelle_monatsplanung = dict(
+        Grobplanung.objects.filter(lernziel_id__in=lernziel_ids, monat=aktueller_monat)
+        .values_list("lernziel_id", "geplante_stunden")
+    )
 
     geplante_lernzeiten = dict(
         Grobplanung.objects.filter(lernziel_id__in=lernziel_ids)
@@ -75,6 +80,18 @@ def dashboard(request):
                     "text": (
                         f'Erinnerung: Das Lernziel "{lernziel.modulname}" hat den Status '
                         f'"{lernziel.get_status_display()}". Bearbeite dieses Lernziel weiter.'
+                    ),
+                }
+            )
+
+        geplante_stunden_im_aktuellen_monat = aktuelle_monatsplanung.get(lernziel.id)
+        if geplante_stunden_im_aktuellen_monat:
+            erinnerungen.append(
+                {
+                    "text": (
+                        f'Erinnerung: Für das Lernziel "{lernziel.modulname}" sind im aktuellen Monat '
+                        f"{geplante_stunden_im_aktuellen_monat} h Lernzeit geplant. "
+                        "Plane dafür konkrete Lerneinheiten ein."
                     ),
                 }
             )
