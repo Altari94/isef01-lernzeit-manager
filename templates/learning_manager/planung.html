@@ -11,6 +11,8 @@
 <section class="planung-layout">
     <div class="card planung-selection-card">
         <form method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="month" value="{{ detailplanung_monat }}">
+            <input type="hidden" name="year" value="{{ detailplanung_jahr }}">
             <div class="col-12 col-md-6 col-lg-4">
                 <label class="form-label" for="planung-lernziel">Lernziel</label>
                 <select id="planung-lernziel" name="lernziel" class="form-select" {% if not lernziele %}disabled{% endif %} onchange="this.form.submit()">
@@ -86,7 +88,30 @@
     <div class="row g-3 g-xl-4 mt-1">
         <div class="col-12 col-xl-6">
             <div class="card planung-subcard detailplanung-card">
-                <h2>Detailplanung - {{ detailplanung_monatstitel }}</h2>
+                <div class="detailplanung-header">
+                    <h2>Detailplanung - {{ detailplanung_monatstitel }}</h2>
+                    <form method="get" class="detailplanung-month-form">
+                        {% if ausgewaehltes_lernziel %}
+                            <input type="hidden" name="lernziel" value="{{ ausgewaehltes_lernziel.id }}">
+                        {% endif %}
+                        <label class="form-label" for="detailplanung-monat">Monat</label>
+                        <select id="detailplanung-monat" name="month" class="form-select" onchange="this.form.submit()">
+                            {% for monat in detailplanung_monatsoptionen %}
+                                <option value="{{ monat.monat_nummer }}" {% if monat.monat_nummer == detailplanung_monat and monat.jahr == detailplanung_jahr %}selected{% endif %}>
+                                    {{ monat.anzeige }} {{ monat.jahr }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <label class="form-label" for="detailplanung-jahr">Jahr</label>
+                        <select id="detailplanung-jahr" name="year" class="form-select" onchange="this.form.submit()">
+                            {% for jahr in detailplanung_jahresoptionen %}
+                                <option value="{{ jahr }}" {% if jahr == detailplanung_jahr %}selected{% endif %}>
+                                    {{ jahr }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
 
                 {% if zwischenziel_aktualisiert %}
                     <div class="alert alert-success global-inline-alert" role="alert" data-alert-kind="success">
@@ -109,7 +134,7 @@
                                     <p>{{ zwischenziel.geplante_stunden }} h geplant</p>
                                     <p>{{ zwischenziel.zieldatum|date:"d.m.Y" }}</p>
                                     <p>
-                                        <a href="?lernziel={{ ausgewaehltes_lernziel.id }}&bearbeiten={{ zwischenziel.id }}">Bearbeiten</a>
+                                        <a href="?lernziel={{ ausgewaehltes_lernziel.id }}&month={{ detailplanung_monat }}&year={{ detailplanung_jahr }}&bearbeiten={{ zwischenziel.id }}">Bearbeiten</a>
                                     </p>
                                 {% endfor %}
                             {% else %}
@@ -136,6 +161,8 @@
                     {% csrf_token %}
                     <input type="hidden" name="formular_typ" value="{% if bearbeitungsmodus %}zwischenziel_bearbeiten{% else %}zwischenziel{% endif %}">
                     <input type="hidden" name="zwischenziel_lernziel_id" value="{% if ausgewaehltes_lernziel %}{{ ausgewaehltes_lernziel.id }}{% endif %}">
+                    <input type="hidden" name="month" value="{{ detailplanung_monat }}">
+                    <input type="hidden" name="year" value="{{ detailplanung_jahr }}">
                     {% if bearbeitungsmodus and zwischenziel_im_bearbeitungsmodus %}
                         <input type="hidden" name="zwischenziel_id" value="{{ zwischenziel_im_bearbeitungsmodus.id }}">
                     {% endif %}

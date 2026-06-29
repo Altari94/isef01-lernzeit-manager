@@ -545,6 +545,31 @@ textarea {
     min-height: 310px;
 }
 
+.detailplanung-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.detailplanung-month-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.detailplanung-month-form .form-label {
+    margin-bottom: 0;
+}
+
+.detailplanung-month-form .form-select {
+    width: auto;
+    min-width: 96px;
+}
+
 .month-card {
     height: 100%;
     background: #f5eed6;

@@ -304,9 +304,20 @@ def stundenwert_fuer_anzeige(wert):
     return max(stundenwert, 0)
 
 
-def ermittle_detailplanung(lernziel):
+def ermittle_detailplanungsmonat(lernziel, monat_wert=None, jahr_wert=None):
     startdatum = lernziel.planungsbeginn if lernziel and lernziel.planungsbeginn else date.today()
-    erster_monatstag = date(startdatum.year, startdatum.month, 1)
+    fallback = date(startdatum.year, startdatum.month, 1)
+
+    try:
+        return date(int(jahr_wert), int(monat_wert), 1)
+    except (TypeError, ValueError):
+        return fallback
+
+
+def ermittle_detailplanung(lernziel, erster_monatstag=None):
+    if erster_monatstag is None:
+        erster_monatstag = ermittle_detailplanungsmonat(lernziel)
+
     letzter_tag = monthrange(erster_monatstag.year, erster_monatstag.month)[1]
 
     kalenderwochen = []
@@ -330,6 +341,8 @@ def ermittle_detailplanung(lernziel):
 
     return {
         "monatstitel": f"{MONATSNAMEN[erster_monatstag.month - 1]} {erster_monatstag.year}",
+        "monat": erster_monatstag.month,
+        "jahr": erster_monatstag.year,
         "karten": [
             {
                 "kalenderwoche": kalenderwoche,
@@ -338,6 +351,16 @@ def ermittle_detailplanung(lernziel):
             for kalenderwoche in kalenderwochen
         ],
     }
+
+
+def detailplanung_redirect_parameter(post_daten, erster_monatstag):
+    if post_daten.get("month") and post_daten.get("year"):
+        return {
+            "month": erster_monatstag.month,
+            "year": erster_monatstag.year,
+        }
+
+    return {}
 
 
 def lernziele(request):
@@ -454,6 +477,7 @@ def planung(request):
     bearbeitungsmodus = False
     zwischenziel_im_bearbeitungsmodus = None
     detailplanung = ermittle_detailplanung(None)
+    detailplanung_monat = None
 
     if request.method == "POST":
         formular_typ = request.POST.get("formular_typ")
@@ -472,8 +496,23 @@ def planung(request):
                 zwischenziel = zwischenziel_form.save(commit=False)
                 zwischenziel.lernziel = ausgewaehltes_lernziel
                 zwischenziel.save()
+                detailplanung_monat = ermittle_detailplanungsmonat(
+                    ausgewaehltes_lernziel,
+                    request.POST.get("month"),
+                    request.POST.get("year"),
+                )
+                redirect_parameter = {
+                    "lernziel": ausgewaehltes_lernziel.id,
+                    "zwischenziel_gespeichert": "1",
+                }
+                redirect_parameter.update(
+                    detailplanung_redirect_parameter(request.POST, detailplanung_monat)
+                )
                 return redirect(
-                    f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_gespeichert=1"
+                    _redirect_mit_query_parametern(
+                        reverse("planung"),
+                        redirect_parameter,
+                    )
                 )
         elif formular_typ == "zwischenziel_bearbeiten":
             ausgewaehlte_id = request.POST.get("zwischenziel_lernziel_id") or request.POST.get("lernziel")
@@ -508,8 +547,23 @@ def planung(request):
                     aktualisiertes_zwischenziel = bearbeitungsformular.save(commit=False)
                     aktualisiertes_zwischenziel.lernziel = bestehendes_zwischenziel.lernziel
                     aktualisiertes_zwischenziel.save()
+                    detailplanung_monat = ermittle_detailplanungsmonat(
+                        ausgewaehltes_lernziel,
+                        request.POST.get("month"),
+                        request.POST.get("year"),
+                    )
+                    redirect_parameter = {
+                        "lernziel": ausgewaehltes_lernziel.id,
+                        "zwischenziel_aktualisiert": "1",
+                    }
+                    redirect_parameter.update(
+                        detailplanung_redirect_parameter(request.POST, detailplanung_monat)
+                    )
                     return redirect(
-                        f"{reverse('planung')}?lernziel={ausgewaehltes_lernziel.id}&zwischenziel_aktualisiert=1"
+                        _redirect_mit_query_parametern(
+                            reverse("planung"),
+                            redirect_parameter,
+                        )
                     )
         else:
             ausgewaehlte_id = request.POST.get("lernziel_id")
@@ -610,7 +664,13 @@ def planung(request):
         planungsmonate = ermittle_planungsmonate(ausgewaehltes_lernziel)
         workload = ausgewaehltes_lernziel.workload
 
-    detailplanung = ermittle_detailplanung(ausgewaehltes_lernziel)
+    if detailplanung_monat is None:
+        detailplanung_monat = ermittle_detailplanungsmonat(
+            ausgewaehltes_lernziel,
+            request.GET.get("month") if request.method == "GET" else request.POST.get("month"),
+            request.GET.get("year") if request.method == "GET" else request.POST.get("year"),
+        )
+    detailplanung = ermittle_detailplanung(ausgewaehltes_lernziel, detailplanung_monat)
 
     anzeigewerte = {
         feldname: stundenwert_fuer_anzeige(wert)
@@ -660,6 +720,10 @@ def planung(request):
             "bearbeitungsmodus": bearbeitungsmodus,
             "zwischenziel_im_bearbeitungsmodus": zwischenziel_im_bearbeitungsmodus,
             "detailplanung_monatstitel": detailplanung["monatstitel"],
+            "detailplanung_monat": detailplanung["monat"],
+            "detailplanung_jahr": detailplanung["jahr"],
+            "detailplanung_monatsoptionen": planungsmonate,
+            "detailplanung_jahresoptionen": sorted({monat["jahr"] for monat in planungsmonate}),
             "detailplanung_karten": detailplanung["karten"],
         },
     )

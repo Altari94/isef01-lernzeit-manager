@@ -615,7 +615,7 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, "Bearbeiten")
         self.assertContains(
             response,
-            f'?lernziel={lernziel.id}&bearbeiten={zwischenziel.id}',
+            f'?lernziel={lernziel.id}&month=6&year=2026&bearbeiten={zwischenziel.id}',
             html=False,
         )
         self.assertNotContains(response, "edit_")
@@ -696,6 +696,31 @@ class UC02PlanungRegressionTests(TestCase):
             f"{reverse('planung')}?lernziel={lernziel.id}&zwischenziel_gespeichert=1",
         )
 
+    def test_zwischenziel_redirect_behaelt_ausgewaehlten_detailplanungsmonat(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "month": "7",
+            "year": "2026",
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "2026-07-10",
+            "geplante_stunden": 4,
+        })
+
+        self.assertRedirects(
+            response,
+            (
+                f"{reverse('planung')}?lernziel={lernziel.id}"
+                "&zwischenziel_gespeichert=1&month=7&year=2026"
+            ),
+        )
+
     def test_success_message_is_shown_after_saving_zwischenziel(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
 
@@ -732,6 +757,62 @@ class UC02PlanungRegressionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Kapitel 7 lesen")
+
+    def test_detailplanung_filtert_zwischenziele_nach_lernziel_und_ausgewaehltem_monat(self):
+        lernziel = Lernziel.objects.create(
+            modulname="Softwaretechnik",
+            workload=120,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        anderes_lernziel = Lernziel.objects.create(
+            modulname="Datenbanken",
+            workload=90,
+            planungsbeginn=date(2026, 6, 1),
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Juni-Zwischenziel",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Juli-Zwischenziel",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+        Zwischenziel.objects.create(
+            lernziel=anderes_lernziel,
+            beschreibung="Fremdes Juli-Zwischenziel",
+            zieldatum=date(2026, 7, 10),
+            geplante_stunden=3,
+            kalenderwoche=0,
+        )
+
+        juni_response = self.client.get(
+            reverse("planung"),
+            {"lernziel": lernziel.id, "month": 6, "year": 2026},
+        )
+        juli_response = self.client.get(
+            reverse("planung"),
+            {"lernziel": lernziel.id, "month": 7, "year": 2026},
+        )
+
+        self.assertEqual(juni_response.status_code, 200)
+        self.assertEqual(juli_response.status_code, 200)
+        self.assertEqual(
+            detailplanung_beschreibungen_aus_context(juni_response),
+            ["Juni-Zwischenziel"],
+        )
+        self.assertEqual(
+            detailplanung_beschreibungen_aus_context(juli_response),
+            ["Juli-Zwischenziel"],
+        )
+        self.assertNotContains(juni_response, "Juli-Zwischenziel")
+        self.assertNotContains(juli_response, "Juni-Zwischenziel")
+        self.assertNotContains(juli_response, "Fremdes Juli-Zwischenziel")
 
     def test_zwischenziel_wird_in_der_passenden_kw_angezeigt(self):
         lernziel = Lernziel.objects.create(
