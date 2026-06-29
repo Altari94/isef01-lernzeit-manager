@@ -17,6 +17,11 @@ from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 PLANUNGSFELDER = ["jan", "feb", "maer", "apr", "mai", "jun"]
 MONATSNAMEN = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+PRUEFUNGSDATUM_AUSSERHALB_PLANUNG_HINWEIS = (
+    "Das Prüfungsdatum liegt außerhalb des aktuellen 6-Monats-Planungszeitraums. "
+    "Das Lernziel wurde gespeichert; die konkrete Planung bleibt zunächst auf die nächsten "
+    "6 Monate begrenzt."
+)
 ERINNERUNGS_PRIORITAETEN = {
     "deadline": 1,
     "inaktivitaet": 2,
@@ -268,6 +273,14 @@ def _redirect_mit_query_parametern(redirect_ziel, parameter):
     return urlunsplit((teile.scheme, teile.netloc, teile.path, neue_query, teile.fragment))
 
 
+def pruefungsdatum_liegt_ausserhalb_planungszeitraum(lernziel):
+    return (
+        lernziel.pruefungsdatum is not None
+        and lernziel.planungsende is not None
+        and lernziel.pruefungsdatum > lernziel.planungsende
+    )
+
+
 def ermittle_planungsmonate(lernziel):
     startdatum = lernziel.planungsbeginn if lernziel and lernziel.planungsbeginn else date.today()
     startjahr = startdatum.year
@@ -398,7 +411,14 @@ def lernziele(request):
             form = LernzielForm(request.POST)
 
             if form.is_valid():
-                form.save()
+                lernziel = form.save()
+                if pruefungsdatum_liegt_ausserhalb_planungszeitraum(lernziel):
+                    return redirect(
+                        _redirect_mit_query_parametern(
+                            reverse("lernziele"),
+                            {"pruefungsdatum_hinweis": "1"},
+                        )
+                    )
                 return redirect("lernziele")
 
     lernziele_liste = Lernziel.objects.order_by("-erstellt_am")
@@ -410,6 +430,8 @@ def lernziele(request):
             "form": form,
             "lernziele": lernziele_liste,
             "status_gespeichert": request.GET.get("status_gespeichert") == "1",
+            "pruefungsdatum_hinweis": request.GET.get("pruefungsdatum_hinweis") == "1",
+            "pruefungsdatum_hinweistext": PRUEFUNGSDATUM_AUSSERHALB_PLANUNG_HINWEIS,
         },
     )
 

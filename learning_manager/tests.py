@@ -46,6 +46,55 @@ class UC01RegressionTests(TestCase):
         self.assertEqual(Lernziel.objects.count(), 1)
         self.assertEqual(Lernziel.objects.get().modulname, "Softwaretechnik")
 
+    def test_tc_lz_07_pruefungsdatum_ausserhalb_planungszeitraum_wird_gespeichert_mit_hinweis(self):
+        pruefungsdatum = django_timezone.localdate() + timedelta(days=220)
+
+        response = self.client.post(
+            reverse("lernziele"),
+            data={
+                "modulname": "Softwaretechnik",
+                "workload": 120,
+                "zieltyp": Lernziel.ZIELTYP_KLAUSUR,
+                "pruefungsdatum": pruefungsdatum.isoformat(),
+            },
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Lernziel.objects.count(), 1)
+        lernziel = Lernziel.objects.get()
+        self.assertEqual(lernziel.pruefungsdatum, pruefungsdatum)
+        self.assertEqual(lernziel.planungsende, lernziel.planungsbeginn + timedelta(days=183))
+        self.assertLess(lernziel.planungsende, pruefungsdatum)
+        self.assertContains(
+            response,
+            (
+                "Das Prüfungsdatum liegt außerhalb des aktuellen 6-Monats-Planungszeitraums. "
+                "Das Lernziel wurde gespeichert; die konkrete Planung bleibt zunächst auf die nächsten "
+                "6 Monate begrenzt."
+            ),
+        )
+        self.assertNotContains(response, "form-error", html=False)
+        self.assertNotContains(response, 'data-alert-kind="error"', html=False)
+
+    def test_pruefungsdatum_innerhalb_planungszeitraum_zeigt_keinen_hinweis(self):
+        pruefungsdatum = django_timezone.localdate() + timedelta(days=30)
+
+        response = self.client.post(
+            reverse("lernziele"),
+            data={
+                "modulname": "Softwaretechnik",
+                "workload": 120,
+                "zieltyp": Lernziel.ZIELTYP_KLAUSUR,
+                "pruefungsdatum": pruefungsdatum.isoformat(),
+            },
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Lernziel.objects.count(), 1)
+        self.assertNotContains(response, "außerhalb des aktuellen 6-Monats-Planungszeitraums")
+
     def test_missing_modulname_is_rejected(self):
         response = self.client.post(reverse("lernziele"), data={
             "modulname": "",

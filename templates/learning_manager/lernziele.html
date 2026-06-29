@@ -63,6 +63,12 @@
             </div>
         {% endif %}
 
+        {% if pruefungsdatum_hinweis %}
+            <div class="alert alert-info global-inline-alert" role="status" data-alert-kind="info">
+                {{ pruefungsdatum_hinweistext }}
+            </div>
+        {% endif %}
+
         {% if lernziele %}
             <div class="goal-list">
                 {% for lernziel in lernziele %}
