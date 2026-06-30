@@ -33,6 +33,7 @@ class UC01RegressionTests(TestCase):
         self.assertContains(response, 'name="workload"', html=False)
         self.assertContains(response, 'name="zieltyp"', html=False)
         self.assertContains(response, 'name="pruefungsdatum"', html=False)
+        self.assertContains(response, 'max="9999-12-31"', html=False)
 
     def test_valid_lernziel_can_be_saved_via_form(self):
         response = self.client.post(reverse("lernziele"), data={
@@ -94,6 +95,21 @@ class UC01RegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Lernziel.objects.count(), 1)
         self.assertNotContains(response, "außerhalb des aktuellen 6-Monats-Planungszeitraums")
+
+    def test_pruefungsdatum_mit_mehr_als_vier_jahresziffern_wird_abgewiesen(self):
+        response = self.client.post(
+            reverse("lernziele"),
+            data={
+                "modulname": "Softwaretechnik",
+                "workload": 120,
+                "zieltyp": Lernziel.ZIELTYP_KLAUSUR,
+                "pruefungsdatum": "20266-06-30",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Lernziel.objects.count(), 0)
+        self.assertContains(response, "Bitte gib ein gültiges Datum mit vierstelliger Jahreszahl ein.")
 
     def test_missing_modulname_is_rejected(self):
         response = self.client.post(reverse("lernziele"), data={
@@ -376,6 +392,7 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertContains(response, 'name="beschreibung"', html=False)
         self.assertContains(response, 'name="zieldatum"', html=False)
         self.assertContains(response, 'type="date"', html=False)
+        self.assertContains(response, 'max="9999-12-31"', html=False)
         self.assertContains(response, 'name="geplante_stunden"', html=False)
         self.assertContains(response, 'name="status"', html=False)
         self.assertContains(response, "+ Zwischenziel speichern")
@@ -464,6 +481,23 @@ class UC02PlanungRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Zwischenziel.objects.count(), 0)
         self.assertContains(response, "Bitte gib ein Zieldatum ein.")
+        self.assertEqual(response.context["zwischenziel_form"]["beschreibung"].value(), "Kapitel 7 lesen")
+        self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), "4")
+
+    def test_zieldatum_mit_mehr_als_vier_jahresziffern_wird_beim_anlegen_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "beschreibung": "Kapitel 7 lesen",
+            "zieldatum": "20266-07-10",
+            "geplante_stunden": 4,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertContains(response, "Bitte gib ein gültiges Datum mit vierstelliger Jahreszahl ein.")
         self.assertEqual(response.context["zwischenziel_form"]["beschreibung"].value(), "Kapitel 7 lesen")
         self.assertEqual(response.context["zwischenziel_form"]["geplante_stunden"].value(), "4")
 
@@ -615,6 +649,32 @@ class UC02PlanungRegressionTests(TestCase):
         })
 
         self.assertEqual(response.status_code, 200)
+        zwischenziel.refresh_from_db()
+        self.assertEqual(zwischenziel.beschreibung, "Kapitel 7 lesen")
+        self.assertEqual(zwischenziel.zieldatum, date(2026, 6, 24))
+        self.assertEqual(zwischenziel.geplante_stunden, 4)
+
+    def test_zieldatum_mit_mehr_als_vier_jahresziffern_wird_beim_bearbeiten_abgewiesen(self):
+        lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
+        zwischenziel = Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel 7 lesen",
+            zieldatum=date(2026, 6, 24),
+            geplante_stunden=4,
+            kalenderwoche=0,
+        )
+
+        response = self.client.post(reverse("planung"), data={
+            "formular_typ": "zwischenziel_bearbeiten",
+            "zwischenziel_lernziel_id": lernziel.id,
+            "zwischenziel_id": zwischenziel.id,
+            "beschreibung": "Kapitel 8 lesen",
+            "zieldatum": "20266-07-10",
+            "geplante_stunden": 6,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Bitte gib ein gültiges Datum mit vierstelliger Jahreszahl ein.")
         zwischenziel.refresh_from_db()
         self.assertEqual(zwischenziel.beschreibung, "Kapitel 7 lesen")
         self.assertEqual(zwischenziel.zieldatum, date(2026, 6, 24))

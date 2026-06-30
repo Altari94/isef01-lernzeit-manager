@@ -221,7 +221,7 @@ def _reichere_lernziele_mit_lernzeiten_an(lernziele_liste):
                 lernziel.planungsstand_badge = "bg-warning text-dark"
             else:
                 lernziel.planungsstand = "ueber_planung"
-                lernziel.planungsstand_anzeige = "Über Planung"
+                lernziel.planungsstand_anzeige = "\u00dcber Planung"
                 lernziel.planungsstand_badge = "bg-info text-dark"
         else:
             lernziel.abweichung_prozent = None

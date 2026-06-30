@@ -1,5 +1,20 @@
+import re
+
 from django import forms
 from .models import Lernziel, Zwischenziel
+
+
+VIERSTELLIGES_JAHR_DATUMSMUSTER = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+VIERSTELLIGES_JAHR_FEHLER = "Bitte gib ein gültiges Datum mit vierstelliger Jahreszahl ein."
+
+
+class VierstelligesJahrDateField(forms.DateField):
+    def clean(self, value):
+        if isinstance(value, str) and value not in self.empty_values:
+            if not VIERSTELLIGES_JAHR_DATUMSMUSTER.fullmatch(value):
+                raise forms.ValidationError(VIERSTELLIGES_JAHR_FEHLER)
+
+        return super().clean(value)
 
 
 class LernzielForm(forms.ModelForm):
@@ -39,11 +54,12 @@ class LernzielForm(forms.ModelForm):
         }),
     )
 
-    pruefungsdatum = forms.DateField(
+    pruefungsdatum = VierstelligesJahrDateField(
         required=False,
         widget=forms.DateInput(attrs={
             "class": "form-control",
             "type": "date",
+            "max": "9999-12-31",
         }),
     )
 
@@ -77,7 +93,7 @@ class ZwischenzielForm(forms.ModelForm):
         }),
     )
 
-    zieldatum = forms.DateField(
+    zieldatum = VierstelligesJahrDateField(
         required=True,
         error_messages={
             "required": "Bitte gib ein Zieldatum ein.",
@@ -85,6 +101,7 @@ class ZwischenzielForm(forms.ModelForm):
         widget=forms.DateInput(attrs={
             "class": "form-control",
             "type": "date",
+            "max": "9999-12-31",
         }),
     )
 
