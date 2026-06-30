@@ -122,3 +122,6 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
+
+# Zielverzeichnis für collectstatic in Produktionsumgebungen wie Render.
+STATIC_ROOT = BASE_DIR / "staticfiles"
