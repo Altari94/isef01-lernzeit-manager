@@ -2594,8 +2594,8 @@ class AP01DashboardRegressionTests(TestCase):
         self.assertContains(response, "Lernzeit diese Woche")
         self.assertContains(response, "Aktive Lernziele")
         self.assertContains(response, "Ø Zielerreichung")
-        self.assertContains(response, "Naechste Pruefung")
-        self.assertContains(response, "Platzhalter - zukuenftige Erweiterung", count=5)
+        self.assertContains(response, "Nächste Prüfung")
+        self.assertContains(response, "Platzhalter - zukünftige Erweiterung", count=5)
         self.assertContains(response, "Fortschritt je Modul")
         self.assertContains(response, "Aktuelle Lernziele")
         self.assertContains(response, "Heutige Lernsitzungen")
@@ -3145,7 +3145,7 @@ class AP05PlanungsstandRegressionTests(TestCase):
 
         auswertung_lernziel = response.context["auswertung_lernziele"][0]
         self.assertEqual(auswertung_lernziel.planungsstand, "ueber_planung")
-        self.assertEqual(auswertung_lernziel.planungsstand_anzeige, "Ueber Planung")
+        self.assertEqual(auswertung_lernziel.planungsstand_anzeige, "Über Planung")
         self.assertEqual(auswertung_lernziel.planungsstand_badge, "bg-info text-dark")
 
     def test_lernziel_ohne_planung_erhaelt_keine_planung_bewertung(self):
@@ -3194,7 +3194,7 @@ class AP05PlanungsstandRegressionTests(TestCase):
         }
         self.assertEqual(lernziele_nach_name["Softwaretechnik"].planungsstand_anzeige, "Im Plan")
         self.assertEqual(lernziele_nach_name["Datenbanken"].planungsstand_anzeige, "Hinter Planung")
-        self.assertEqual(lernziele_nach_name["Projektmanagement"].planungsstand_anzeige, "Ueber Planung")
+        self.assertEqual(lernziele_nach_name["Projektmanagement"].planungsstand_anzeige, "Über Planung")
         self.assertEqual(lernziele_nach_name["Wirtschaftsrecht"].planungsstand_anzeige, "Keine Planung")
 
     def test_bewertung_wird_korrekt_im_template_ausgegeben(self):
@@ -3238,7 +3238,7 @@ class AP05PlanungsstandRegressionTests(TestCase):
         self.assertContains(response, "<h1>Dashboard</h1>", html=False)
         self.assertNotContains(response, "Hinter Planung")
         self.assertNotContains(response, "Im Plan")
-        self.assertNotContains(response, "Ueber Planung")
+        self.assertNotContains(response, "Über Planung")
 
 
 class AP06PrototypUmfangRegressionTests(TestCase):
@@ -3256,8 +3256,8 @@ class AP06PrototypUmfangRegressionTests(TestCase):
 
         self.assertFalse(hasattr(response.context["auswertung_lernziele"][0], "handlungsempfehlung"))
         self.assertNotContains(response, "Handlungsempfehlung")
-        self.assertNotContains(response, "Plane zusaetzliche Lernzeit ein")
-        self.assertNotContains(response, "Pruefe, ob du deine Planung anpassen moechtest.")
+        self.assertNotContains(response, "Plane zusätzliche Lernzeit ein")
+        self.assertNotContains(response, "Prüfe, ob du deine Planung anpassen möchtest.")
 
     def test_es_erfolgt_keine_automatische_aenderung_von_planungsdaten(self):
         lernziel = Lernziel.objects.create(modulname="Softwaretechnik", workload=120)
@@ -3276,8 +3276,8 @@ class AP06PrototypUmfangRegressionTests(TestCase):
 
         self.assertContains(response, "<h1>Dashboard</h1>", html=False)
         self.assertNotContains(response, "Planung eingehalten. Behalte deinen Lernrhythmus bei.")
-        self.assertNotContains(response, "Plane zusaetzliche Lernzeit ein")
-        self.assertNotContains(response, "Pruefe, ob du deine Planung anpassen moechtest.")
+        self.assertNotContains(response, "Plane zusätzliche Lernzeit ein")
+        self.assertNotContains(response, "Prüfe, ob du deine Planung anpassen möchtest.")
 
 
 class AP07AutomatischeAktualisierungRegressionTests(TestCase):
@@ -3435,7 +3435,7 @@ class AP07AutomatischeAktualisierungRegressionTests(TestCase):
         self.assertEqual(zweites_lernziel.erfasste_lernzeit_stunden_anzeige, "3.00 h")
         self.assertEqual(zweites_lernziel.abweichung_stunden_anzeige, "+1.00 h")
         self.assertEqual(zweites_lernziel.abweichung_prozent_anzeige, "+50.00 %")
-        self.assertEqual(zweites_lernziel.planungsstand_anzeige, "Ueber Planung")
+        self.assertEqual(zweites_lernziel.planungsstand_anzeige, "Über Planung")
         self.assertFalse(hasattr(zweites_lernziel, "handlungsempfehlung"))
         self.assertEqual(zweiter_response.context["auswertung_chart_daten"]["soll_stunden"], [2])
         self.assertEqual(zweiter_response.context["auswertung_chart_daten"]["ist_stunden"], [3.0])

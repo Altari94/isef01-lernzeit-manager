@@ -9,6 +9,17 @@
         return `${hours}:${minutes}:${seconds}`;
     }
 
+    function formatStatus(status) {
+        const labels = {
+            bereit: "bereit",
+            laeuft: "läuft",
+            pausiert: "pausiert",
+            gestoppt: "gestoppt",
+        };
+
+        return labels[status] || status;
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         const widget = document.getElementById("stoppuhr-widget");
         if (!widget) {
@@ -130,7 +141,7 @@
         function setStatus(nextStatus, message) {
             status = nextStatus;
             widget.dataset.status = nextStatus;
-            statusAnzeige.textContent = nextStatus;
+            statusAnzeige.textContent = formatStatus(nextStatus);
             if (message) {
                 hinweis.textContent = message;
             }

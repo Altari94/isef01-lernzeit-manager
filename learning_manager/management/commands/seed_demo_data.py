@@ -10,15 +10,15 @@ from learning_manager.models import Grobplanung, LernzeitSession, Lernziel, Zwis
 
 class Command(BaseCommand):
     help = (
-        "Erzeugt reproduzierbare lokale Demo-Daten fuer UC01 bis UC08. "
-        "Der Command setzt vorher alle vorhandenen Anwendungsdaten zurueck."
+        "Erzeugt reproduzierbare lokale Demo-Daten für UC01 bis UC08. "
+        "Der Command setzt vorher alle vorhandenen Anwendungsdaten zurück."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--reset",
             action="store_true",
-            help="Loescht zuerst bestehende Demo-Daten und erzeugt sie anschliessend neu.",
+            help="Löscht zuerst bestehende Demo-Daten und erzeugt sie anschließend neu.",
         )
 
     def handle(self, *args, **options):
@@ -28,7 +28,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             geloeschte_anzahl = clear_application_data()
             if options["reset"]:
-                self.stdout.write(f"Anwendungsdaten geloescht: {geloeschte_anzahl}")
+                self.stdout.write(f"Anwendungsdaten gelöscht: {geloeschte_anzahl}")
 
             for eintrag in DEMO_LERNZIELE:
                 lernziel = Lernziel.objects.create(
@@ -84,7 +84,7 @@ class Command(BaseCommand):
                     )
 
         self.stdout.write(self.style.SUCCESS("Demo-Daten erfolgreich erzeugt."))
-        self.stdout.write(f"Anwendungsdaten geloescht: {geloeschte_anzahl}")
+        self.stdout.write(f"Anwendungsdaten gelöscht: {geloeschte_anzahl}")
         self.stdout.write(f"Lernziele: {Lernziel.objects.count()}")
         self.stdout.write(f"Grobplanungen: {Grobplanung.objects.count()}")
         self.stdout.write(f"Zwischenziele: {Zwischenziel.objects.count()}")

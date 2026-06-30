@@ -48,7 +48,7 @@ DEMO_LERNZIELE = [
         ],
         "zwischenziele": [
             {
-                "beschreibung": "Sprint-Backlog schaerfen",
+                "beschreibung": "Sprint-Backlog schärfen",
                 "tage_offset": 1,
                 "stunden": 5,
                 "status": Zwischenziel.STATUS_IN_BEARBEITUNG,
@@ -75,7 +75,7 @@ DEMO_LERNZIELE = [
         ],
         "zwischenziele": [
             {
-                "beschreibung": "Faelle zum Vertragsrecht abschliessen",
+                "beschreibung": "Fälle zum Vertragsrecht abschließen",
                 "tage_offset": 5,
                 "stunden": 2,
                 "status": Zwischenziel.STATUS_ABGESCHLOSSEN,
