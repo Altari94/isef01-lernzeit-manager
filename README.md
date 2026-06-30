@@ -121,3 +121,21 @@ http://127.0.0.1:8000/
 Neue Funktionen werden ausschließlich über Feature-Branches entwickelt und anschließend über Pull Requests in `develop` integriert.
 
 Erfolgreich getestete Änderungen werden von `develop` nach `main` übernommen.
+
+## Render Deployment
+
+Für Render ist jetzt eine [render.yaml](/Users/marcel/Documents/Studium/Kurse/Projekt%20Software%20Engineering/lernzeit-manager/render.yaml) im Repository enthalten.
+
+Wichtige Punkte der Deployment-Konfiguration:
+
+* `DEBUG` wird auf Render per Umgebungsvariable auf `False` gesetzt.
+* Lokal bleibt `DEBUG=True`, solange keine `DEBUG`-Umgebungsvariable gesetzt ist.
+* Wenn `DATABASE_URL` gesetzt ist, verwendet Django diese Datenbank; lokal ohne `DATABASE_URL` bleibt SQLite aktiv.
+* `python manage.py collectstatic --noinput` läuft im Render-Build.
+* `python manage.py migrate` läuft vor jedem App-Start automatisch.
+
+Verwendeter Start Command auf Render:
+
+```bash
+python manage.py migrate && gunicorn config.wsgi:application
+```
