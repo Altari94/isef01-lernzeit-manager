@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -66,14 +68,15 @@ def database_config_from_env(default_path):
     raise ValueError(f"Unsupported DATABASE_URL scheme: {parsed.scheme}")
 
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "django-insecure-l@32(=y@+pg4bnrqt)@#-ivx$hd@bx1+c-)+*i^i=2^h=14^73",
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env_bool("DEBUG", default=True)
+
+# SECURITY WARNING: keep the secret key used in production secret!
+DEVELOPMENT_SECRET_KEY = "django-insecure-local-development-fallback-key"
+SECRET_KEY = os.getenv("SECRET_KEY") or DEVELOPMENT_SECRET_KEY
+
+if not DEBUG and SECRET_KEY == DEVELOPMENT_SECRET_KEY:
+    raise ImproperlyConfigured("SECRET_KEY must be set when DEBUG is False.")
 
 default_allowed_hosts = [
     "localhost",

@@ -130,6 +130,8 @@ Wichtige Punkte der Deployment-Konfiguration:
 
 * `DEBUG` wird auf Render per Umgebungsvariable auf `False` gesetzt.
 * Lokal bleibt `DEBUG=True`, solange keine `DEBUG`-Umgebungsvariable gesetzt ist.
+* `SECRET_KEY` muss in Produktivumgebungen als Umgebungsvariable gesetzt sein; lokal nutzt Django ohne `SECRET_KEY` einen Entwicklungs-Fallback.
+* In der `render.yaml` wird `SECRET_KEY` über `generateValue: true` automatisch erzeugt.
 * Wenn `DATABASE_URL` gesetzt ist, verwendet Django diese Datenbank; lokal ohne `DATABASE_URL` bleibt SQLite aktiv.
 * `python manage.py collectstatic --noinput` läuft im Render-Build.
 * `python manage.py migrate` läuft vor jedem App-Start automatisch.
