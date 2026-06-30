@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone as django_timezone
 
+from .demo_data import DEMO_LERNZIELE
 from .models import Grobplanung, LernzeitSession, Lernziel, Zwischenziel
 
 
@@ -2079,6 +2080,56 @@ class AP01DashboardRegressionTests(TestCase):
             html=False,
         )
         self.assertContains(response, 'role="alert"', html=False)
+
+    def test_dashboard_contains_demo_function_buttons_with_confirmation(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertContains(response, "⚙ Demo-Funktionen")
+        self.assertContains(response, 'action="/dashboard/demodaten-laden/"', html=False)
+        self.assertContains(response, 'action="/dashboard/alle-daten-loeschen/"', html=False)
+        self.assertContains(response, "Demodaten laden")
+        self.assertContains(response, "Alle Daten löschen")
+        self.assertContains(response, "return confirm(", count=2, html=False)
+
+    def test_demodaten_laden_deletes_existing_data_and_creates_demo_data(self):
+        lernziel = Lernziel.objects.create(modulname="Benutzerdaten", workload=12)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+
+        response = self.client.post(reverse("demodaten_laden"), follow=True)
+
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(Lernziel.objects.count(), len(DEMO_LERNZIELE))
+        self.assertFalse(Lernziel.objects.filter(modulname="Benutzerdaten").exists())
+        self.assertTrue(Grobplanung.objects.exists())
+        self.assertTrue(Zwischenziel.objects.exists())
+        self.assertTrue(LernzeitSession.objects.exists())
+        self.assertContains(response, "Demodaten wurden erfolgreich neu geladen.")
+
+    def test_alle_daten_loeschen_removes_application_data_without_new_demo_data(self):
+        lernziel = Lernziel.objects.create(modulname="Benutzerdaten", workload=12)
+        Grobplanung.objects.create(lernziel=lernziel, monat="Jan 2026", geplante_stunden=4)
+        Zwischenziel.objects.create(
+            lernziel=lernziel,
+            beschreibung="Kapitel lesen",
+            zieldatum=django_timezone.localdate(),
+            geplante_stunden=2,
+            kalenderwoche=1,
+        )
+        LernzeitSession.objects.create(
+            lernziel=lernziel,
+            startzeit=django_timezone.now(),
+            endzeit=django_timezone.now() + timedelta(hours=1),
+            dauer_sekunden=3600,
+        )
+
+        response = self.client.post(reverse("alle_daten_loeschen"), follow=True)
+
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(Lernziel.objects.count(), 0)
+        self.assertEqual(Grobplanung.objects.count(), 0)
+        self.assertEqual(Zwischenziel.objects.count(), 0)
+        self.assertEqual(LernzeitSession.objects.count(), 0)
+        self.assertContains(response, "Alle Anwendungsdaten wurden erfolgreich gelöscht.")
 
     def test_pruefungsdatum_innerhalb_von_sieben_tagen_zeigt_erinnerung(self):
         pruefungsdatum = django_timezone.localdate() + timedelta(days=3)

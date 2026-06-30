@@ -888,7 +888,7 @@ textarea:focus {
 }
 
 .page .dashboard-layout {
-    margin-top: 32px;
+    margin-top: 24px;
     display: grid;
     gap: 20px;
 }
@@ -1075,6 +1075,74 @@ textarea:focus {
     font-variant-numeric: tabular-nums;
 }
 
+.page .dashboard-demo-functions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 16px;
+    padding: 10px 12px;
+    border: 1px solid #e2e7f0;
+    border-radius: 8px;
+    background: rgba(248, 250, 252, 0.68);
+}
+
+.page .dashboard-demo-functions h2 {
+    margin: 0;
+    color: #17294d;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.page .dashboard-demo-actions {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.page .dashboard-demo-actions form {
+    display: contents;
+    margin: 0;
+}
+
+.page .dashboard-demo-button {
+    min-height: 30px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.page .dashboard-demo-button-primary {
+    border-color: #b9d4f4;
+    color: #1f4f82;
+    background: #edf6ff;
+}
+
+.page .dashboard-demo-button-primary:hover,
+.page .dashboard-demo-button-primary:focus {
+    border-color: #8ebce9;
+    color: #173f69;
+    background: #dfefff;
+}
+
+.page .dashboard-demo-button-danger {
+    border-color: #f0c8c8;
+    color: #a23d3d;
+    background: #fff7f7;
+}
+
+.page .dashboard-demo-button-danger:hover,
+.page .dashboard-demo-button-danger:focus {
+    border-color: #e7a4a4;
+    color: #842f2f;
+    background: #ffecec;
+}
+
 @media (max-width: 680px) {
     .page:has(.dashboard-layout) {
         padding: 40px 18px 32px;
@@ -1082,6 +1150,22 @@ textarea:focus {
 
     .page .dashboard-progress-value {
         text-align: left;
+    }
+
+    .page .dashboard-demo-functions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .page .dashboard-demo-actions {
+        grid-template-columns: max-content max-content;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 420px) {
+    .page .dashboard-demo-actions {
+        grid-template-columns: 1fr;
     }
 }
 

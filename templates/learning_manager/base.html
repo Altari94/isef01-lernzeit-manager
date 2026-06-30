@@ -94,6 +94,19 @@
         </div>
     {% endif %}
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="global-notice global-notice-{{ message.tags|default:'success' }}" role="alert" data-alert-kind="{{ message.tags|default:'success' }}">
+                <div class="global-notice-content">
+                    {{ message }}
+                </div>
+                <button type="button" class="global-notice-close" aria-label="Meldung schließen" data-alert-close>
+                    ×
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <main class="page">
         {% block content %}
         {% endblock %}

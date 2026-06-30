@@ -8,6 +8,28 @@
     <p>Übersicht zu Lernzielen, Lernzeit und Erinnerungen</p>
 </section>
 
+<section class="dashboard-demo-functions" aria-labelledby="demo-functions-heading">
+    <h2 id="demo-functions-heading">⚙ Demo-Funktionen</h2>
+    <div class="dashboard-demo-actions">
+        <form
+            method="post"
+            action="{% url 'demodaten_laden' %}"
+            onsubmit="return confirm('Alle vorhandenen Anwendungsdaten werden gelöscht und Demodaten neu geladen. Fortfahren?');"
+        >
+            {% csrf_token %}
+            <button type="submit" class="btn dashboard-demo-button dashboard-demo-button-primary">Demodaten laden</button>
+        </form>
+        <form
+            method="post"
+            action="{% url 'alle_daten_loeschen' %}"
+            onsubmit="return confirm('Alle Anwendungsdaten werden dauerhaft gelöscht. Fortfahren?');"
+        >
+            {% csrf_token %}
+            <button type="submit" class="btn dashboard-demo-button dashboard-demo-button-danger">Alle Daten löschen</button>
+        </form>
+    </div>
+</section>
+
 <section class="dashboard-layout d-grid gap-3">
     <section aria-labelledby="erinnerungen-heading">
         <h2 id="erinnerungen-heading" class="h6 text-uppercase text-secondary mb-3">Erinnerungen</h2>
@@ -159,5 +181,6 @@
             </div>
         </div>
     </div>
+
 </section>
 {% endblock %}

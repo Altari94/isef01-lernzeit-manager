@@ -1,11 +1,15 @@
 from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta
+from io import StringIO
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from django.contrib import messages
+from django.core.management import call_command
 from django.db.models import Sum
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -128,6 +132,22 @@ def dashboard(request):
             "dashboard_summen": summen,
         },
     )
+
+
+@require_POST
+def demodaten_laden(request):
+    call_command("seed_demo_data", reset=True, stdout=StringIO())
+    messages.success(request, "Demodaten wurden erfolgreich neu geladen.")
+
+    return redirect("dashboard")
+
+
+@require_POST
+def alle_daten_loeschen(request):
+    call_command("clear_demo_data", stdout=StringIO())
+    messages.success(request, "Alle Anwendungsdaten wurden erfolgreich gelöscht.")
+
+    return redirect("dashboard")
 
 
 def auswertung(request):
