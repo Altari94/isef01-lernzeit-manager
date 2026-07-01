@@ -2,76 +2,73 @@
 
 Prototypische Webanwendung zur Planung, Erfassung und Auswertung von Lernzeiten für Studierende.
 
-## Projektziel
+## Projekt
 
-Ziel des Projekts ist die Entwicklung eines Lernzeit-Managers, mit dem Studierende Lernziele definieren, Lernzeiten planen, Lernzeiten erfassen und ihren Fortschritt nachvollziehen können.
+Der Lernzeit-Manager wurde im Rahmen des Moduls **ISEF01 – Projekt Software Engineering** entwickelt.
 
-Die Anwendung wird als browserbasierte Webanwendung umgesetzt und dient als funktionaler Prototyp im Rahmen des Moduls ISEF01.
+Ziel des Projekts ist die prototypische Umsetzung einer Webanwendung, mit der Studierende
+
+- Lernziele verwalten,
+- Lernzeiten planen,
+- Lernzeiten erfassen,
+- Zwischenziele dokumentieren und
+- ihren Lernfortschritt auswerten können.
+
+## Live-Demo
+
+Die aktuelle Version des Prototyps ist unter folgendem Link erreichbar:
+
+**https://isef01-lernzeit-manager.onrender.com**
+
+Für die Projektabnahme stehen im Dashboard zusätzliche Demo-Funktionen zur Verfügung:
+
+- **Demodaten laden** – erzeugt einen vollständigen Beispieldatensatz.
+- **Alle Daten löschen** – setzt den Datenbestand vollständig zurück.
+
+Diese Funktionen dienen ausschließlich der Demonstration des Prototyps.
+
+---
 
 ## Projektteam
 
-* Thorsten Gallmann – Projektleitung
-* Andreas Felten – Requirements Engineering & Testing
-* Marcel Kröncke – Lead Developer
-* Shannon Pfalzgraf – Requirements Engineering & UI/UX
+- Thorsten Gallmann – Projektleitung
+- Andreas Felten – Requirements Engineering & Testing
+- Marcel Kröncke – Lead Developer
+- Shannon Pfalzgraf – Requirements Engineering & UI/UX
 
-## Projektstatus
+---
 
-Das Projekt befindet sich aktuell in der Entwicklungsphase (MS4).
+## Technologien
 
-Die fachlichen Anforderungen wurden im Rahmen von MS3 spezifiziert und werden nun schrittweise umgesetzt, getestet und bereitgestellt.
+- Python 3.13
+- Django
+- SQLite
+- HTML
+- CSS
+- Bootstrap
+- Git
+- GitHub
+- Render
 
-## Technologiestack
+---
 
-* Python 3.13
-* Django
-* HTML
-* CSS
-* Bootstrap
-* SQLite
-* GitHub
-* Render
-
-## Projektstruktur
+## Repository-Struktur
 
 ```text
-config/
-    Django-Konfiguration
+config/                 Django-Projektkonfiguration
+learning_manager/       Fachlogik und Anwendungslogik
+static/                 CSS, JavaScript und statische Ressourcen
+templates/              HTML-Templates
+manage.py               Einstiegspunkt der Django-Anwendung
+requirements.txt        Python-Abhängigkeiten
+render.yaml             Deployment-Konfiguration für Render
+README.md               Projektübersicht
 
-learning_manager/
-    Models
-    Views
-    Forms
-    URLs
-    Fachlogik
-
-templates/
-    Benutzeroberfläche
-
-static/
-    CSS
-    JavaScript
-    Bilder
-
-docs/
-    Projektdokumentation
 ```
 
-## Entwicklungsansatz
+---
 
-Die Umsetzung erfolgt Use-Case-orientiert.
-
-Für jeden Use Case wird zunächst ein UI-Grundgerüst auf Basis der Mockups erstellt. Anschließend werden Datenmodell, Fachlogik und Persistenz schrittweise integriert.
-
-Die fachliche Abnahme erfolgt anhand der definierten Akzeptanzkriterien und Testfälle. Die Oberfläche wird während der Entwicklung iterativ verfeinert.
-
-## Lokale Einrichtung
-
-### Voraussetzungen
-
-* Python 3.13
-* Git
-* PyCharm oder eine andere Python-IDE
+## Lokale Entwicklung
 
 ### Repository klonen
 
@@ -80,11 +77,18 @@ git clone https://github.com/Altari94/isef01-lernzeit-manager.git
 cd isef01-lernzeit-manager
 ```
 
-### Virtuelle Umgebung erstellen
+### Virtuelle Umgebung
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+
+source .venv/bin/activate      # macOS/Linux
+```
+
+Windows:
+
+```bash
+.venv\Scripts\activate
 ```
 
 ### Abhängigkeiten installieren
@@ -93,7 +97,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Datenbank vorbereiten
+### Datenbank initialisieren
 
 ```bash
 python manage.py migrate
@@ -105,39 +109,51 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Die Anwendung ist anschließend unter folgender Adresse erreichbar:
+Anschließend ist die Anwendung erreichbar unter:
 
-```text
-http://127.0.0.1:8000/
 ```
+http://127.0.0.1:8000
+```
+
+---
 
 ## Branch-Strategie
 
-* `main` → produktiver und deploybarer Stand
-* `develop` → gemeinsamer Entwicklungs- und Teststand
-* `feature/<name>` → Umsetzung einzelner Use Cases oder Funktionen
-* `fix/<name>` → Fehlerkorrekturen
+| Branch | Zweck |
+|---------|------|
+| `main` | Produktiver Stand (Deployment) |
+| `develop` | Gemeinsamer Entwicklungs- und Teststand |
+| `feature/*` | Neue Funktionen |
+| `fix/*` | Fehlerkorrekturen |
 
-Neue Funktionen werden ausschließlich über Feature-Branches entwickelt und anschließend über Pull Requests in `develop` integriert.
+Neue Funktionen werden zunächst in Feature-Branches entwickelt, anschließend nach `develop` integriert und nach erfolgreichem Test nach `main` übernommen.
 
-Erfolgreich getestete Änderungen werden von `develop` nach `main` übernommen.
+---
 
-## Render Deployment
+## Deployment
 
-Für Render ist jetzt eine [render.yaml](/Users/marcel/Documents/Studium/Kurse/Projekt%20Software%20Engineering/lernzeit-manager/render.yaml) im Repository enthalten.
+Das Deployment erfolgt automatisch über **Render**.
 
-Wichtige Punkte der Deployment-Konfiguration:
+Bei jedem Merge in den Branch `main`
 
-* `DEBUG` wird auf Render per Umgebungsvariable auf `False` gesetzt.
-* Lokal bleibt `DEBUG=True`, solange keine `DEBUG`-Umgebungsvariable gesetzt ist.
-* `SECRET_KEY` muss in Produktivumgebungen als Umgebungsvariable gesetzt sein; lokal nutzt Django ohne `SECRET_KEY` einen Entwicklungs-Fallback.
-* In der `render.yaml` wird `SECRET_KEY` über `generateValue: true` automatisch erzeugt.
-* Wenn `DATABASE_URL` gesetzt ist, verwendet Django diese Datenbank; lokal ohne `DATABASE_URL` bleibt SQLite aktiv.
-* `python manage.py collectstatic --noinput` läuft im Render-Build.
-* `python manage.py migrate` läuft vor jedem App-Start automatisch.
+- wird der aktuelle Stand aus GitHub geladen,
+- werden alle Python-Abhängigkeiten installiert,
+- werden die statischen Dateien erzeugt (`collectstatic`),
+- werden Datenbankmigrationen ausgeführt (`migrate`),
+- wird anschließend die Django-Anwendung mit Gunicorn gestartet.
 
-Verwendeter Start Command auf Render:
+Die Produktionsumgebung verwendet unter anderem folgende Konfiguration:
 
-```bash
-python manage.py migrate && gunicorn config.wsgi:application
-```
+- `DEBUG=False`
+- `SECRET_KEY` als Environment Variable
+- WhiteNoise für statische Dateien
+- SQLite als Datenbank des Prototyps
+
+---
+
+
+## Projektstatus
+
+Aktueller Stand:
+
+**MS4 – Prototyp implementiert und für die Projektabnahme bereitgestellt.**
